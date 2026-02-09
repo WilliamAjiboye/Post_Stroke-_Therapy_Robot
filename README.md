@@ -116,6 +116,8 @@ View the dashboard at: http://127.0.0.1:5000
 👨‍💻 Author
 Ajiboye William
 Mechatronics Engineering Student 
-LInkedin| Portfolio | ajiboyewilliam36@gmail.com
+[Ajiboye William](www.linkedin.com/in/ajiboye-william-526533282)| Portfolio | ajiboyewilliam36@gmail.com
 
 Disclaimer: This project is a prototype for research purposes.
+
+NOTE: Comment out test logic in bluetooth reader and run.py when connecting hardware and uncomment blocks above.
