@@ -1,0 +1,100 @@
+/* Base Styles */
+body {
+    background-color: #0f172a; /* bg-slate-900 */
+    color: #ffffff;
+    font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+    margin: 0;
+    padding: 2rem;
+}
+
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+h1 {
+    font-size: 2.25rem;
+    font-weight: 800;
+    color: #60a5fa; /* text-blue-400 */
+    margin-bottom: 2rem;
+}
+
+/* Grid Layout */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+@media (min-width: 768px) {
+    .stats-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+/* Card Styling */
+.card {
+    background-color: #1e293b; /* bg-slate-800 */
+    padding: 1.5rem;
+    border-radius: 1rem;
+    border: 1px solid #334155; /* border-slate-700 */
+}
+
+.card-label {
+    color: #94a3b8; /* text-slate-400 */
+    text-transform: uppercase;
+    font-size: 0.875rem;
+    font-weight: 600;
+    margin: 0;
+}
+
+.value {
+    font-size: 3rem;
+    font-family: monospace;
+    font-weight: 700;
+    margin: 0.5rem 0;
+}
+
+.unit {
+    color: #64748b; /* text-slate-500 */
+}
+
+/* Specific Colors for Stats */
+#hr { color: #ef4444; }    /* text-red-500 */
+#emg { color: #3b82f6; }   /* text-blue-500 */
+#angle { color: #22c55e; } /* text-green-500 */
+
+/* Status Bar */
+.status-bar {
+    background-color: #1e293b;
+    padding: 1.5rem;
+    border-radius: 1rem;
+    margin-bottom: 2rem;
+}
+
+.status-text {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin: 0;
+}
+
+/* Recommendation Box */
+.recommendation-box {
+    background-color: rgba(30, 58, 138, 0.3); /* bg-blue-900/30 */
+    padding: 1.5rem;
+    border-radius: 1rem;
+    border: 1px solid rgba(59, 130, 246, 0.3);
+}
+
+.rec-title {
+    color: #60a5fa;
+    text-transform: uppercase;
+    font-size: 0.875rem;
+    margin-bottom: 0.5rem;
+}
+
+.rec-text {
+    font-size: 1.125rem;
+    margin: 0;
+}

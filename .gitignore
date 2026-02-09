@@ -1,0 +1,27 @@
+# OS-specific files
+.DS_Store
+Thumbs.db
+
+# IDE and editor files
+.idea/
+.vscode/
+*.suo
+*.user
+*.APS
+
+# Dependency directories
+node_modules/
+vendor/
+
+# Compiled and runtime files
+*.log
+*.tmp
+*.pyc
+/build/
+/dist/
+
+# Sensitive data
+.env
+config.local.json
+
+*.csv

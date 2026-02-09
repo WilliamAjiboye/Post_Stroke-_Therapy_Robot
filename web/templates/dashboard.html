@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rehab Monitor</title>
+    <!-- Link to the external CSS file -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<div class="container">
+    <h1>Recovery Robotics Dashboard</h1>
+
+    <div class="stats-grid">
+        <!-- Heart Rate Card -->
+        <div class="card">
+            <h3 class="card-label">Heart Rate</h3>
+            <p id="hr" class="value">0</p>
+            <span class="unit">BPM</span>
+        </div>
+
+        <!-- EMG Card -->
+        <div class="card">
+            <h3 class="card-label">Muscle EMG</h3>
+            <p id="emg" class="value">0</p>
+            <span class="unit">mV</span>
+        </div>
+
+        <!-- Angle Card -->
+        <div class="card">
+            <h3 class="card-label">Joint Angle</h3>
+            <p id="angle" class="value">0°</p>
+            <span class="unit">Degrees</span>
+        </div>
+    </div>
+
+    <div class="status-bar">
+        <h3 class="card-label">System Status</h3>
+        <p id="status" class="status-text">Initializing...</p>
+    </div>
+
+    <div class="recommendation-box">
+        <h3 class="rec-title">Next Session Recommendation</h3>
+        <p id="rec" class="rec-text">Waiting for data collection...</p>
+    </div>
+</div>
+
+<script>
+    function updateDashboard() {
+        fetch('/data')
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('hr').innerText = data.hr;
+                    document.getElementById('emg').innerText = data.emg;
+                    document.getElementById('angle').innerText = data.angle + "°";
+                    document.getElementById('status').innerText = data.status;
+
+                    if (data.recommendation && data.recommendation.max_angle > 0) {
+                        document.getElementById('rec').innerText =
+                                `Suggested Angle: ${data.recommendation.max_angle}° | Speed: ${data.recommendation.speed}`;
+                    }
+                })
+                .catch(error => console.error('Error fetching data:', error));
+    }
+
+    // Update every 500ms
+    setInterval(updateDashboard, 500);
+</script>
+</body>
+</html>
