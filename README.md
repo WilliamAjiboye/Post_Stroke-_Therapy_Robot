@@ -1,123 +1,155 @@
-NeuroRehab-AI 🧠🤖
+<h1 align="center">NeuroRehab-AI 🧠🤖</h1>
+<h3 align="center">Adaptive Bio-Robotic Recovery for Post-Stroke Hemiparesis</h3>
 
-Adaptive Bio-Robotic Recovery for Post-Stroke Hemiparesis
-![alt text](https://img.shields.io/badge/python-3670A0?style=for-the-badge&logo=python&logoColor=ffdd54)
+<p align="center">
+  <img src="https://img.shields.io/badge/python-3670A0?style=for-the-badge&logo=python&logoColor=ffdd54" />
+  <img src="https://img.shields.io/badge/flask-%23000.svg?style=for-the-badge&logo=flask&logoColor=white" />
+  <img src="https://img.shields.io/badge/-Arduino-00979D?style=for-the-badge&logo=Arduino&logoColor=white" />
+</p>
 
-![alt text](https://img.shields.io/badge/flask-%23000.svg?style=for-the-badge&logo=flask&logoColor=white)
+<hr/>
 
-![alt text](https://img.shields.io/badge/-Arduino-00979D?style=for-the-badge&logo=Arduino&logoColor=white)
+<h2>📌 Overview</h2>
+<p>
+<strong>NeuroRehab-AI</strong> is an intelligent post-stroke rehabilitation framework that bridges
+Biomedical Engineering, Robotics, and Human-Computer Interaction.
+By integrating real-time <strong>Electromyography (EMG)</strong> and
+<strong>Electrocardiography (ECG)</strong> data, the system transforms a robotic orthosis
+into an adaptive recovery assistant that responds dynamically to a patient’s
+physiological state.
+</p>
 
-![alt text](https://img.shields.io/badge/tailwindcss-%2338B2AC.svg?style=for-the-badge&logo=tailwind-css&logoColor=white)
+<hr/>
 
-![alt text](https://img.shields.io/badge/License-MIT-yellow.svg)
+<h2>🌟 Vision &amp; Impact</h2>
+<ul>
+  <li><strong>Closing the Control Loop:</strong> Bio-feedback driven switching between Passive and Active-Assisted therapy.</li>
+  <li><strong>Clinical Transparency:</strong> Real-time dashboard for cardiovascular stress monitoring.</li>
+  <li><strong>Personalized Progression:</strong> Adaptive training algorithm that evolves session-by-session.</li>
+</ul>
 
-NeuroRehab-AI is a state-of-the-art rehabilitation framework that bridges the gap between Bio-Medical Engineering and Human-Computer Interaction. By integrating real-time Electromyography (EMG) and Electrocardiography (ECG) data, the system transforms a standard robotic orthosis into an intelligent recovery partner that adapts to a patient's physiological limits in real-time.
+<hr/>
 
-🌟 Vision & Impact
-Stroke recovery often lacks personalization. This project solves that by:
+<h2>🚀 Technical Highlights</h2>
 
-Closing the Loop: Using bio-feedback to switch between Passive and Active-Assisted therapy.
+<h3>⚡ Multi-Threaded Data Pipeline</h3>
+<ul>
+  <li><strong>Background Thread:</strong> Handles Bluetooth serial communication without UI blocking.</li>
+  <li><strong>Main Thread:</strong> Runs the Flask WSGI server with sub-500 ms frontend updates.</li>
+</ul>
 
-Clinical Transparency: Providing therapists with a high-fidelity dashboard to monitor cardiovascular stress.
+<h3>📊 Heuristic Adaptation Algorithm</h3>
+<p><strong>Bio-Assisted Mode:</strong></p>
+<pre><code>EMG &gt; 300 mV</code></pre>
 
-Personalized Progression: Implementing an "Adaptive Training" algorithm that builds a patient's profile session-by-session.
+<p><strong>Heuristic Scaling Rule:</strong></p>
+<pre><code>AvgHR &lt; 90 BPM → Max Angle = 120°</code></pre>
 
-🚀 Technical Highlights
+<hr/>
 
-⚡ Multi-threaded Data Pipeline
-To maintain a medical-grade 99.9% uptime for data monitoring, the system utilizes a Concurrent Execution Model:
+<h3>🛡️ Safety-First Architecture</h3>
+<ul>
+  <li><strong>Tachycardia Prevention:</strong> System-wide Safety Hold at &gt;120 BPM.</li>
+  <li><strong>Fail-Safe Monitoring:</strong> Automatic low-intensity Safe State on Bluetooth loss.</li>
+</ul>
 
-Background Thread: Manages the high-frequency Bluetooth Serial stack, preventing UI "blocking" during data spikes.
+<hr/>
 
-Main Thread: Powers the Flask WSGI server, delivering sub-500ms latency updates to the frontend via the Fetch API.
+<h2>🏗️ System Architecture</h2>
 
-📊 Heuristic Adaptation Algorithm
-The system moves beyond static exercises. It utilizes a Physiological Stress Index (PSI) to calculate the next session's difficulty:
+<table border="1" cellpadding="6" cellspacing="0">
+  <tr>
+    <th>Layer</th>
+    <th>Technology</th>
+    <th>Function</th>
+  </tr>
+  <tr>
+    <td>Edge Hardware</td>
+    <td>Arduino + HC-05</td>
+    <td>Bio-signal sampling &amp; servo control</td>
+  </tr>
+  <tr>
+    <td>Communication</td>
+    <td>Serial over Bluetooth</td>
+    <td>Structured CSV transmission</td>
+  </tr>
+  <tr>
+    <td>Business Logic</td>
+    <td>Python (OOP)</td>
+    <td>Adaptive training &amp; profiling</td>
+  </tr>
+  <tr>
+    <td>Data Persistence</td>
+    <td>CSV / File System</td>
+    <td>Session logging</td>
+  </tr>
+  <tr>
+    <td>UI / UX</td>
+    <td>Flask + Tailwind CSS</td>
+    <td>Real-time therapist dashboard</td>
+  </tr>
+</table>
 
-Bio-Assisted Mode: Triggered at 
-E
-M
-G
->
-300
-m
-V
-EMG>300mV
-.
+<hr/>
 
-Heuristic Scaling: If 
-A
-v
-g
-H
-R
-<
-90
-B
-P
-M
-AvgHR<90BPM
- for the session, the system automatically scales the Max Angle to 120° for the next session to push recovery.
-
-🛡️ Safety-First Architecture
-Tachycardia Prevention: Instant system-wide "Safety Hold" triggered at 120+ BPM.
-
-Fail-Safe Monitoring: If Bluetooth connection drops, the robot defaults to a low-intensity "Safe State."
-
-🏗️ System Architecture
-Layer	Technology	Function
-Edge Hardware	Arduino Uno + HC-05	Sampling 10-bit Bio-signals & Servo control.
-Communication	Serial over Bluetooth	Structured CSV packet transmission.
-Business Logic	Python (OOP)	Adaptive intensity calculation and profile management.
-Data Persistence	CSV / File System	Automated logging for clinical review.
-UI/UX	Flask + Tailwind CSS	Real-time monitoring dashboard for therapists.
-📁 Project Structure
-code
-Bash
+<h2>📁 Project Structure</h2>
+<pre><code>
 rehab_robot/
-├── modules/            # Core Algorithms (Adaptation & Profiling)
-├── utils/              # System Utilities (Automated CSV Logging)
-├── web/                # Presentation Layer
-│   ├── static/         # Optimized CSS & Client-side logic
-│   ├── templates/      # Medical-grade Dashboard UI
-│   ├── state.py        # Shared thread-safe state
-│   └── reader.py       # Asynchronous Bluetooth service
-├── run.py              # System entry point
-└── firmware/           # C++ Embedded logic for the MCU
+├── modules/            # Core algorithms
+├── utils/              # CSV logging utilities
+├── web/                # Web interface
+│   ├── static/         # CSS & client logic
+│   ├── templates/      # Dashboard UI
+│   ├── state.py        # Shared state
+│   └── reader.py       # Bluetooth reader
+├── run.py              # Entry point
+└── firmware/           # Arduino C++ code
+</code></pre>
 
+<hr/>
 
-🛠️ Installation & Rapid Deployment
+<h2>🛠️ Installation &amp; Deployment</h2>
 
-1. Environment Setup
-    # Clone the repository
-    git clone https://github.com/yourusername/rehab-robot.git
-    cd rehab-robot
-    
-    # Create and activate virtual environment
-    python -m venv .venv
-    source .venv/bin/activate  # Mac/Linux
-    .venv\Scripts\activate     # Windows
-    
-    # Install dependencies
-    pip install flask pyserial
+<h3>1️⃣ Environment Setup</h3>
+<pre><code>
+git clone https://github.com/yourusername/rehab-robot.git
+cd rehab-robot
+python -m venv .venv
+source .venv/bin/activate      # macOS/Linux
+.venv\Scripts\activate         # Windows
+pip install flask pyserial
+</code></pre>
 
-2. Hardware Configuration
-Flash the firmware/rehab_robot.ino to your Arduino.
+<h3>2️⃣ Hardware Configuration</h3>
+<ul>
+  <li>Flash <code>firmware/rehab_robot.ino</code> to Arduino</li>
+  <li>Identify serial port</li>
+  <li>Update PORT in <code>run.py</code></li>
+</ul>
 
-Identify your serial port (ls /dev/cu.* on Mac or check Device Manager on Windows).
+<h3>3️⃣ Run the System</h3>
+<pre><code>python run.py</code></pre>
+<p>Dashboard: <strong>http://127.0.0.1:5000</strong></p>
 
-Update the PORT in run.py.
+<hr/>
 
-3. Execution
-    python run.py
+<h2>👨‍💻 Author</h2>
+<p>
+<strong>Ajiboye William</strong><br/>
+Mechatronics Engineering Student<br/>
+<a href="https://www.linkedin.com/in/ajiboye-william-526533282">LinkedIn</a><br/>
+Email: ajiboyewilliam36@gmail.com
+</p>
 
-View the dashboard at: http://127.0.0.1:5000
+<hr/>
 
-👨‍💻 Author
-Ajiboye William
-Mechatronics Engineering Student 
-[Ajiboye William](www.linkedin.com/in/ajiboye-william-526533282)| Portfolio | ajiboyewilliam36@gmail.com
+<h2>⚠️ Disclaimer</h2>
+<p>
+This project is a research prototype for academic purposes only and is not a
+certified medical device.
+</p>
 
-Disclaimer: This project is a prototype for research purposes.
-
-NOTE: Comment out test logic in bluetooth reader and run.py when connecting hardware and uncomment blocks above.
+<h2>📝 Notes</h2>
+<p>
+Comment out test logic in <code>reader.py</code> and <code>run.py</code> when connecting real hardware.
+</p>
