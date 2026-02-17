@@ -1,96 +1,218 @@
+// =============================================================================
+// rehab_robot_esp32.ino — ESP32 Firmware
+// =============================================================================
+// WHAT THIS DOES:
+//   1. Reads EMG (muscle activity) and ECG (heart signal) from analog pins
+//   2. Calculates heart rate by detecting R-peaks in the ECG waveform
+//   3. Decides operating mode: Safety Hold / Active-Assisted / Passive
+//   4. Moves the servo accordingly with smooth interpolation
+//   5. Streams "EMG,HR,ANGLE\n" over Bluetooth (HC-05) to the Python dashboard
+//   6. Listens for commands from Python: "HALT\n", "SET_MAX:90\n"
+//
+// WIRING:
+//   EMG sensor OUT → GPIO 34
+//   ECG sensor OUT → GPIO 35
+//   Servo signal   → GPIO 18
+//   HC-05 TX       → GPIO 16 (ESP32 RX2)
+//   HC-05 RX       → GPIO 17 (ESP32 TX2) [use voltage divider if HC-05 is 5V]
+// =============================================================================
+
 #include <HardwareSerial.h>
 #include <ESP32Servo.h>
 
-// --- CONFIGURATION ---
-// HC-05: Connect TX to GPIO 16 (RX2), RX to GPIO 17 (TX2)
-// Use a voltage divider on TX2 -> HC-05 RX (HC-05 is 3.3V logic tolerant but double-check your module)
-HardwareSerial bluetooth(2); // UART2
+// --- BLUETOOTH SERIAL (UART2) ---
+HardwareSerial bluetooth(2);
 
+// --- SERVO ---
 Servo elbowServo;
 
-// Pins
-const int EMG_PIN   = 34; // ADC1_CH6 - input only, good for analog
-const int ECG_PIN   = 35; // ADC1_CH7 - input only, good for analog
-const int SERVO_PIN = 18; // PWM capable GPIO
+// --- PIN DEFINITIONS ---
+const int EMG_PIN   = 34;
+const int ECG_PIN   = 35;
+const int SERVO_PIN = 18;
 
-// Constants
-// NOTE: ESP32 ADC is 12-bit (0-4095) vs Arduino's 10-bit (0-1023)
-// Original thresholds scaled by factor of ~4
-const int EMG_THRESHOLD = 1200; // ~300 on Arduino (adjust per patient strength)
-const int HR_MAX_LIMIT  = 120;  // Safety BPM limit
-const int ECG_THRESHOLD = 2800; // ~700 on Arduino (R-peak detection threshold)
+// --- THRESHOLDS (match config.py on Python side) ---
+// ESP32 ADC is 12-bit (0–4095). Arduino equivalents are ~4x smaller.
+const int EMG_ACTIVE_THRESHOLD = 1200;   // Active-Assisted mode trigger
+const int ECG_PEAK_THRESHOLD   = 2800;   // R-peak detection
+const int HR_MAX_LIMIT         = 120;    // Safety BPM limit
 
-// Variables for Heart Rate
-unsigned long lastPeakTime = 0;
-int heartRate = 75;
+// --- HEART RATE ---
+unsigned long lastPeakTime  = 0;
+unsigned long peakInterval  = 800;       // ms between peaks, initialised to 75 BPM
+int heartRate               = 75;        // BPM, starts at a safe default
+const unsigned long MIN_PEAK_INTERVAL = 400;  // caps HR at 150 BPM max (physiological guard)
 
-// Variables for Motion
-int currentAngle = 0;
-int targetAngle  = 0;
+// --- MOTION ---
+int currentAngle      = 0;
+int targetAngle       = 0;
+int commandedMaxAngle = 90;       // Can be overridden by Python via Bluetooth command
 unsigned long lastMoveTime = 0;
-bool safetyHalt = false;
+bool safetyHalt       = false;
 
+// --- WATCHDOG ---
+// If no valid sensor data for WATCHDOG_MS, halt the servo
+unsigned long lastValidRead  = 0;
+const unsigned long WATCHDOG_MS = 5000;
+
+// --- TRANSMISSION TIMING ---
+// ESP32 loop is fast. We only send data every SEND_INTERVAL_MS.
+unsigned long lastSendTime = 0;
+const unsigned long SEND_INTERVAL_MS = 50;   // 20 Hz → matches Python's expectations
+
+
+// =============================================================================
+// SETUP
+// =============================================================================
 void setup() {
-  Serial.begin(115200);              // USB Serial for debugging (ESP32 typically uses 115200)
-  bluetooth.begin(9600, SERIAL_8N1, 16, 17); // HC-05: RX=GPIO16, TX=GPIO17
+    Serial.begin(115200);
+    bluetooth.begin(9600, SERIAL_8N1, 16, 17);
 
-  // Allocate a PWM timer for the servo (ESP32Servo requirement)
-  ESP32PWM::allocateTimer(0);
-  elbowServo.setPeriodHertz(50);     // Standard 50Hz servo signal
-  elbowServo.attach(SERVO_PIN, 500, 2400); // Min/max pulse width in µs
-  elbowServo.write(0);               // Initialize to neutral 0 degrees
+    ESP32PWM::allocateTimer(0);
+    elbowServo.setPeriodHertz(50);
+    elbowServo.attach(SERVO_PIN, 500, 2400);
+    elbowServo.write(0);
 
-  Serial.println("Rehab Robot Initialized...");
+    lastValidRead = millis();
+    Serial.println("[BOOT] Rehab Robot ESP32 Ready");
 }
 
+
+// =============================================================================
+// MAIN LOOP
+// =============================================================================
 void loop() {
-  // 1. READ SENSORS
-  int emgValue = analogRead(EMG_PIN);
-  int ecgValue = analogRead(ECG_PIN);
 
-  // 2. CALCULATE HEART RATE (Peak Detection)
-  if (ecgValue > ECG_THRESHOLD && (millis() - lastPeakTime > 450)) {
-    unsigned long timeBetweenPeaks = millis() - lastPeakTime;
-    heartRate = 60000 / timeBetweenPeaks; // Convert ms to BPM
-    lastPeakTime = millis();
-  }
+    // -------------------------------------------------------------------------
+    // 1. RECEIVE COMMANDS FROM PYTHON (non-blocking)
+    // -------------------------------------------------------------------------
+    // Python can send: "HALT\n" or "SET_MAX:90\n"
+    // This lets the Python dashboard push safety commands down to the ESP32
+    if (bluetooth.available()) {
+        String cmd = bluetooth.readStringUntil('\n');
+        cmd.trim();
 
-  // 3. SAFETY CHECK (Supervisory Logic)
-  safetyHalt = (heartRate > HR_MAX_LIMIT);
-
-  // 4. CONTROL LOGIC (Modes)
-  if (safetyHalt) {
-    // Mode: Safety Hold - stay at current position
-  }
-  else if (emgValue > EMG_THRESHOLD) {
-    // Mode: Active-Assisted - robot assists to 90 degrees
-    targetAngle = 90;
-  }
-  else {
-    // Mode: Passive - gently cycle between 0 and 60 degrees
-    if (millis() - lastMoveTime > 3000) {
-      targetAngle = (targetAngle == 0) ? 60 : 0;
-      lastMoveTime = millis();
+        if (cmd == "HALT") {
+            safetyHalt = true;
+            Serial.println("[CMD] Remote HALT received");
+        }
+        else if (cmd == "RESUME") {
+            safetyHalt = false;
+            Serial.println("[CMD] Remote RESUME received");
+        }
+        else if (cmd.startsWith("SET_MAX:")) {
+            int val = cmd.substring(8).toInt();
+            if (val >= 0 && val <= 120) {
+                commandedMaxAngle = val;
+                Serial.print("[CMD] Max angle set to: ");
+                Serial.println(commandedMaxAngle);
+            }
+        }
     }
-  }
 
-  // Smooth Servo Movement (prevents jerky motion)
-  if (currentAngle < targetAngle) currentAngle++;
-  if (currentAngle > targetAngle) currentAngle--;
-  elbowServo.write(currentAngle);
+    // -------------------------------------------------------------------------
+    // 2. READ SENSORS
+    // -------------------------------------------------------------------------
+    int emgValue = analogRead(EMG_PIN);
+    int ecgValue = analogRead(ECG_PIN);
 
-  // 5. DATA PACKAGING & TRANSMISSION ("EMG,HR,ANGLE\n")
-  bluetooth.print(emgValue);
-  bluetooth.print(",");
-  bluetooth.print(heartRate);
-  bluetooth.print(",");
-  bluetooth.println(currentAngle);
+    // Basic sanity check: ADC should never read exactly 0 or 4095 for bio signals
+    // (those values usually indicate a disconnected electrode)
+    bool sensorsOk = (emgValue > 10 && emgValue < 4085 &&
+                      ecgValue > 10 && ecgValue < 4085);
 
-  // USB Serial Debugging
-  Serial.print("BT Data: ");
-  Serial.print(emgValue);  Serial.print(",");
-  Serial.print(heartRate); Serial.print(",");
-  Serial.println(currentAngle);
+    if (sensorsOk) {
+        lastValidRead = millis();
+    }
 
-  delay(50);
+    // -------------------------------------------------------------------------
+    // 3. HEART RATE — R-PEAK DETECTION
+    // -------------------------------------------------------------------------
+    // We look for the rising edge of the R-peak (the tall spike in ECG).
+    // The MIN_PEAK_INTERVAL guard prevents noise from being counted as a peak.
+    unsigned long now = millis();
+
+    if (ecgValue > ECG_PEAK_THRESHOLD && (now - lastPeakTime > MIN_PEAK_INTERVAL)) {
+        peakInterval = now - lastPeakTime;
+
+        // Sanity clamp: intervals outside 300–2000ms are physiologically implausible
+        if (peakInterval >= 300 && peakInterval <= 2000) {
+            heartRate = 60000 / peakInterval;   // Convert ms interval to BPM
+        }
+        lastPeakTime = now;
+    }
+
+    // Stale HR guard: if no peak detected for 3 seconds, we've lost the ECG signal
+    if ((now - lastPeakTime) > 3000) {
+        heartRate = 0;  // 0 tells Python the signal is lost
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. SAFETY CHECKS
+    // -------------------------------------------------------------------------
+    bool hardwareFault = (now - lastValidRead > WATCHDOG_MS);
+
+    if (hardwareFault) {
+        safetyHalt = true;
+        Serial.println("[WATCHDOG] Sensor timeout — halting servo");
+    }
+
+    if (heartRate > HR_MAX_LIMIT && heartRate != 0) {
+        safetyHalt = true;
+    } else if (heartRate <= HR_MAX_LIMIT && heartRate != 0 && !hardwareFault) {
+        // Only auto-resume if HR is back in range AND sensors are working
+        safetyHalt = false;
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. CONTROL LOGIC — Decide Target Angle
+    // -------------------------------------------------------------------------
+    if (safetyHalt) {
+        // Safety Hold: freeze at current position (don't move toward any target)
+        targetAngle = currentAngle;
+    }
+    else if (emgValue > EMG_ACTIVE_THRESHOLD) {
+        // Active-Assisted: patient is trying to move → help them to max angle
+        targetAngle = commandedMaxAngle;    // Python can lower this per patient
+    }
+    else {
+        // Passive: gently cycle between 0° and 60° on a 3-second timer
+        if (now - lastMoveTime > 3000) {
+            targetAngle = (targetAngle == 0) ? 60 : 0;
+            lastMoveTime = now;
+        }
+        // Also respect commanded max in passive mode
+        targetAngle = min(targetAngle, commandedMaxAngle);
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. SMOOTH SERVO MOVEMENT (1° per loop iteration)
+    // -------------------------------------------------------------------------
+    if (currentAngle < targetAngle) currentAngle++;
+    if (currentAngle > targetAngle) currentAngle--;
+    elbowServo.write(currentAngle);
+
+    // -------------------------------------------------------------------------
+    // 7. TRANSMIT DATA (rate-limited to SEND_INTERVAL_MS)
+    // -------------------------------------------------------------------------
+    if (now - lastSendTime >= SEND_INTERVAL_MS) {
+        // Format: "EMG,HR,ANGLE\n"
+        // Python splits on comma, expects exactly 3 integers
+        bluetooth.print(emgValue);
+        bluetooth.print(",");
+        bluetooth.print(heartRate);
+        bluetooth.print(",");
+        bluetooth.println(currentAngle);
+
+        // Mirror to USB serial for debugging
+        Serial.print("BT: ");
+        Serial.print(emgValue);  Serial.print(",");
+        Serial.print(heartRate); Serial.print(",");
+        Serial.println(currentAngle);
+
+        lastSendTime = now;
+    }
+
+    // No delay() — the loop runs as fast as possible and timing is handled
+    // by SEND_INTERVAL_MS above. This keeps sensor reads responsive.
 }

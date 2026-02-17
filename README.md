@@ -1,155 +1,176 @@
-<h1 align="center">NeuroRehab-AI 🧠🤖</h1>
-<h3 align="center">Adaptive Bio-Robotic Recovery for Post-Stroke Therapy</h3>
+# Rehab Robot — Project Guide
 
-<p align="center">
-  <img src="https://img.shields.io/badge/python-3670A0?style=for-the-badge&logo=python&logoColor=ffdd54" />
-  <img src="https://img.shields.io/badge/flask-%23000.svg?style=for-the-badge&logo=flask&logoColor=white" />
-  <img src="https://img.shields.io/badge/-Arduino-00979D?style=for-the-badge&logo=Arduino&logoColor=white" />
-</p>
+## What This Project Does
 
-<hr/>
+A rehabilitation robot system for elbow movement therapy.
 
-<h2>📌 Overview</h2>
-<p>
-<strong>NeuroRehab-AI</strong> is an intelligent post-stroke rehabilitation framework that bridges
-Biomedical Engineering, Robotics, and Human-Computer Interaction.
-By integrating real-time <strong>Electromyography (EMG)</strong> and
-<strong>Electrocardiography (ECG)</strong> data, the system transforms a robotic orthosis
-into an adaptive recovery assistant that responds dynamically to a patient’s
-physiological state.
-</p>
+The ESP32 microcontroller reads EMG (muscle activity) and ECG (heart rate) sensors, controls a servo motor, and streams data over Bluetooth. A Python Flask server receives that data, displays it on a live web dashboard, and adapts the exercise program per patient.
 
-<hr/>
+---
 
-<h2>🌟 Vision &amp; Impact</h2>
-<ul>
-  <li><strong>Closing the Control Loop:</strong> Bio-feedback driven switching between Passive and Active-Assisted therapy.</li>
-  <li><strong>Clinical Transparency:</strong> Real-time dashboard for cardiovascular stress monitoring.</li>
-  <li><strong>Personalized Progression:</strong> Adaptive training algorithm that evolves session-by-session.</li>
-</ul>
+## Architecture — How The Pieces Connect
 
-<hr/>
+```
+┌─────────────────────────────────────────────────────────┐
+│  ESP32 Hardware                                         │
+│  ┌──────────┐  ┌──────────┐  ┌──────────┐              │
+│  │ EMG Sensor│  │ECG Sensor│  │  Servo   │              │
+│  └────┬─────┘  └────┬─────┘  └────┬─────┘              │
+│       └─────────────┴─────────────┘                     │
+│                ESP32 .ino firmware                       │
+│          streams "EMG,HR,ANGLE\n" via HC-05             │
+└────────────────────────┬────────────────────────────────┘
+                         │ Bluetooth Serial
+┌────────────────────────▼────────────────────────────────┐
+│  Python Backend                                          │
+│                                                          │
+│  run.py  (entry point)                                   │
+│    │                                                      │
+│    ├── Thread: web/bluetooth_reader.py                   │
+│    │     reads serial → _process_reading()               │
+│    │       → web/state.py (thread-safe dict)             │
+│    │       → modules/patient_profile.py (session data)   │
+│    │       → modules/training_adaptation.py (rec.)       │
+│    │         → ml/model_interface.py (if ML enabled)     │
+│    │       → utils/data_logger.py (CSV + event log)      │
+│    │                                                      │
+│    └── Thread: Flask web/app.py                          │
+│          GET /         → dashboard.html                  │
+│          GET /data     → JSON snapshot (polled 1/sec)    │
+│          GET /patient  → patient summary JSON            │
+│          GET /history  → session history JSON            │
+└────────────────────────┬────────────────────────────────┘
+                         │ HTTP (browser polls /data)
+┌────────────────────────▼────────────────────────────────┐
+│  Browser Dashboard                                        │
+│  Live charts, sensor values, status, recommendations    │
+└─────────────────────────────────────────────────────────┘
+```
 
-<h2>🚀 Technical Highlights</h2>
+---
 
-<h3>⚡ Multi-Threaded Data Pipeline</h3>
-<ul>
-  <li><strong>Background Thread:</strong> Handles Bluetooth serial communication without UI blocking.</li>
-  <li><strong>Main Thread:</strong> Runs the Flask WSGI server with sub-500 ms frontend updates.</li>
-</ul>
+## File-By-File Explanation
 
-<h3>📊 Heuristic Adaptation Algorithm</h3>
-<p><strong>Bio-Assisted Mode:</strong></p>
-<pre><code>EMG &gt; 300 mV</code></pre>
+| File | What it does |
+|---|---|
+| `config.py` | **Single source of truth.** All thresholds, mode switch, paths. Change ONE thing here to switch modes |
+| `run.py` | Entry point. Starts two threads: sensor reader + Flask |
+| `web/state.py` | Thread-safe shared dictionary. Bluetooth thread writes, Flask thread reads |
+| `web/bluetooth_reader.py` | Reads sensor data (real or simulated), runs processing pipeline |
+| `web/app.py` | Flask routes. Serves dashboard + JSON API |
+| `web/templates/dashboard.html` | Dashboard with live charts, alerts, session history |
+| `modules/patient_profile.py` | Stores session history, computes intensity, prepares ML features |
+| `modules/training_adaptation.py` | Rule-based → ML recommendation engine |
+| `utils/data_logger.py` | Writes session CSVs + ML training data + event log |
+| `ml/model_interface.py` | **Your ML plug-in point.** Fill this in when model is trained |
+| `rehab_robot_esp32.ino` | ESP32 firmware with bidirectional comms + watchdog |
 
-<p><strong>Heuristic Scaling Rule:</strong></p>
-<pre><code>AvgHR &lt; 90 BPM → Max Angle = 120°</code></pre>
+---
 
-<hr/>
+## How To Run
 
-<h3>🛡️ Safety-First Architecture</h3>
-<ul>
-  <li><strong>Tachycardia Prevention:</strong> System-wide Safety Hold at &gt;120 BPM.</li>
-  <li><strong>Fail-Safe Monitoring:</strong> Automatic low-intensity Safe State on Bluetooth loss.</li>
-</ul>
+### Simulation Mode (no hardware needed)
+```bash
+# 1. In config.py:
+SIMULATION_MODE = True
 
-<hr/>
-
-<h2>🏗️ System Architecture</h2>
-
-<table border="1" cellpadding="6" cellspacing="0">
-  <tr>
-    <th>Layer</th>
-    <th>Technology</th>
-    <th>Function</th>
-  </tr>
-  <tr>
-    <td>Edge Hardware</td>
-    <td>Arduino + HC-05</td>
-    <td>Bio-signal sampling &amp; servo control</td>
-  </tr>
-  <tr>
-    <td>Communication</td>
-    <td>Serial over Bluetooth</td>
-    <td>Structured CSV transmission</td>
-  </tr>
-  <tr>
-    <td>Business Logic</td>
-    <td>Python (OOP)</td>
-    <td>Adaptive training &amp; profiling</td>
-  </tr>
-  <tr>
-    <td>Data Persistence</td>
-    <td>CSV / File System</td>
-    <td>Session logging</td>
-  </tr>
-  <tr>
-    <td>UI / UX</td>
-    <td>Flask + Tailwind CSS</td>
-    <td>Real-time therapist dashboard</td>
-  </tr>
-</table>
-
-<hr/>
-
-<h2>📁 Project Structure</h2>
-<pre><code>
-rehab_robot/
-├── modules/            # Core algorithms
-├── utils/              # CSV logging utilities
-├── web/                # Web interface
-│   ├── static/         # CSS & client logic
-│   ├── templates/      # Dashboard UI
-│   ├── state.py        # Shared state
-│   └── reader.py       # Bluetooth reader
-├── run.py              # Entry point
-└── firmware/           # Arduino C++ code
-</code></pre>
-
-<hr/>
-
-<h2>🛠️ Installation &amp; Deployment</h2>
-
-<h3>1️⃣ Environment Setup</h3>
-<pre><code>
-git clone https://github.com/yourusername/rehab-robot.git
-cd rehab-robot
-python -m venv .venv
-source .venv/bin/activate      # macOS/Linux
-.venv\Scripts\activate         # Windows
+# 2. Install dependencies
 pip install flask pyserial
-</code></pre>
 
-<h3>2️⃣ Hardware Configuration</h3>
-<ul>
-  <li>Flash <code>firmware/rehab_robot.ino</code> to Arduino</li>
-  <li>Identify serial port</li>
-  <li>Update PORT in <code>run.py</code></li>
-</ul>
+# 3. Run
+python run.py
 
-<h3>3️⃣ Run the System</h3>
-<pre><code>python run.py</code></pre>
-<p>Dashboard: <strong>http://127.0.0.1:5000</strong></p>
+# 4. Open browser
+# http://localhost:5000
+```
 
-<hr/>
+### Real Hardware Mode
+```bash
+# 1. Flash rehab_robot_esp32.ino to your ESP32
 
-<h2>👨‍💻 Author</h2>
-<p>
-<strong>Ajiboye William</strong><br/>
-Mechatronics Engineering Student<br/>
-<a href="https://www.linkedin.com/in/ajiboye-william-526533282">LinkedIn</a><br/>
-Email: ajiboyewilliam36@gmail.com
-</p>
+# 2. In config.py:
+SIMULATION_MODE = False
+SERIAL_PORT = "/dev/cu.HC-05-DevB"   # your actual port
 
-<hr/>
+# 3. Run
+python run.py
+```
 
-<h2>⚠️ Disclaimer</h2>
-<p>
-This project is a research prototype for academic purposes only and is not a
-certified medical device.
-</p>
+---
 
-<h2>📝 Notes</h2>
-<p>
-Comment out test logic in <code>reader.py</code> and <code>run.py</code> when connecting real hardware.
-</p>
+## Switching Modes
+
+Open `config.py` and change ONE line:
+```python
+SIMULATION_MODE = True   # ← simulation
+SIMULATION_MODE = False  # ← real hardware
+```
+
+That's it. Every other file reads from config.
+
+---
+
+## ML Integration (when you're ready)
+
+The system is already wired for ML. Here's what to do:
+
+### Step 1 — Collect training data
+Run the system in either mode with `ML_MODEL_ENABLED = False`.
+Every session automatically writes a row to:
+```
+logs/PAT_001_ml_training.csv
+```
+
+### Step 2 — Train your model
+```python
+import pandas as pd
+from sklearn.ensemble import RandomForestRegressor
+import joblib
+
+df = pd.read_csv("logs/PAT_001_ml_training.csv")
+
+features = ["latest_avg_hr", "latest_max_hr", "latest_emg_avg",
+            "latest_max_angle", "window_avg_hr", "window_avg_emg",
+            "window_max_angle", "hr_trend", "angle_trend", "total_sessions"]
+
+X = df[features]
+y = df[["label_max_angle", "label_speed"]]
+
+model = RandomForestRegressor()
+model.fit(X, y)
+
+joblib.dump(model, "ml/saved_model/rehab_model.pkl")
+```
+
+### Step 3 — Plug in
+In `ml/model_interface.py`, fill in the `predict()` method.
+Then in `config.py`:
+```python
+ML_MODEL_ENABLED = True
+```
+
+The system switches from rule-based to ML automatically.
+
+---
+
+## Logs
+
+| File | Contents |
+|---|---|
+| `logs/PAT_001_sessions.csv` | Human-readable session history |
+| `logs/PAT_001_ml_training.csv` | Feature + label pairs for ML training |
+| `logs/events.log` | System events, errors, alerts with timestamps |
+
+---
+
+## ESP32 Commands (bidirectional)
+
+Python can send commands to the ESP32 over Bluetooth:
+
+| Command | Effect |
+|---|---|
+| `HALT\n` | Freeze servo immediately |
+| `RESUME\n` | Resume normal operation |
+| `SET_MAX:90\n` | Set maximum servo angle to 90° |
+
+This lets the dashboard push per-patient angle limits down to the hardware.

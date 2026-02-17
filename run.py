@@ -1,77 +1,77 @@
-# import threading
-# import sys
-# import os
-# import time
+# =============================================================================
+# run.py — Application Entry Point
+# =============================================================================
+# HOW TO RUN:
+#   python run.py
 #
-# # 1. FIX PATHS: This makes sure Python sees your folders
-# BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-# sys.path.append(BASE_DIR)
+# SWITCHING BETWEEN MODES:
+#   Open config.py and change:
+#     SIMULATION_MODE = True   ← uses generated data, no hardware needed
+#     SIMULATION_MODE = False  ← reads from ESP32 over Bluetooth serial
 #
-# try:
-#     from web.app import app
-#     from web.bluetooth_reader import start_bluetooth
-#     print("[SUCCESS] Modules imported correctly.")
-# except ImportError as e:
-#     print(f"[ERROR] Could not import modules: {e}")
-#     print("Ensure your folder structure has __init__.py files in web/, modules/, and utils/")
-#     sys.exit(1)
-#
-# if __name__ == "__main__":
-#     # --- CONFIGURATION ---
-#     # serial port value changes on windows
-#     SERIAL_PORT = "/dev/cu.HC-05-DevB"  # Change this to your actual COM port
-#     BAUD_RATE = 9600
-#
-#     print("--- Starting Rehab Robot System ---")
-#
-#     # 2. START BLUETOOTH THREAD
-#     print(f"[1/2] Launching Bluetooth Reader on {SERIAL_PORT}...")
-#     bt_thread = threading.Thread(
-#         target=start_bluetooth,
-#         args=(SERIAL_PORT, BAUD_RATE),
-#         daemon=True
-#     )
-#     bt_thread.start()
-#
-#     # Give the thread a second to initialize
-#     time.sleep(1)
-#
-#     # 3. START FLASK SERVER
-#     print(f"[2/2] Launching Web Dashboard at http://127.0.0.1:5000")
-#     try:
-#         # debug=False is important when using threads to prevent double-loading
-#         app.run(debug=False, host="0.0.0.0", port=5000)
-#     except Exception as e:
-#         print(f"[CRITICAL ERROR] Flask failed to start: {e}")
-#
-#
-#
+# WHAT HAPPENS WHEN YOU RUN THIS:
+#   1. A background thread starts the Bluetooth reader (real or simulated)
+#   2. That thread continuously writes sensor data to shared state (web/state.py)
+#   3. Flask starts and serves the dashboard at http://localhost:5000
+#   4. The dashboard polls /data every second and updates charts in real time
+# =============================================================================
 
-
-# TEST RUN LOGIC
 import threading
 import sys
 import os
 import time
 
-# Fix Paths
+# Ensure the project root is on the Python path
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-sys.path.append(BASE_DIR)
+sys.path.insert(0, BASE_DIR)
 
-from web.app import app
-from web.bluetooth_reader import start_bluetooth
+from config import SIMULATION_MODE, SERIAL_PORT, BAUD_RATE
+from web.app import app, set_patient
+from web.bluetooth_reader import start_bluetooth, _run_simulation, _run_real
+from modules.patient_profile import PatientProfile
 
-if __name__ == "__main__":
-    print("Launching Rehab Robot Simulator...")
 
-    # Start the Simulated Bluetooth reader
+def main():
+    print("=" * 55)
+    print("  Rehab Robot System — Starting Up")
+    print(f"  Mode: {'SIMULATION' if SIMULATION_MODE else 'HARDWARE'}")
+    if not SIMULATION_MODE:
+        print(f"  Port: {SERIAL_PORT} @ {BAUD_RATE} baud")
+    print("=" * 55)
+
+    # Create the patient (later this can be selected via UI)
+    patient = PatientProfile("PAT_001")
+
+    # Give Flask access to the patient for /patient and /history routes
+    set_patient(patient)
+
+    # --- Start Bluetooth/Simulation Thread ---
+    # daemon=True means this thread dies automatically when Flask stops
     bt_thread = threading.Thread(
         target=start_bluetooth,
-        args=("MOCK", 9600), # Port name doesn't matter in simulation
-        daemon=True
+        args=(SERIAL_PORT, BAUD_RATE),
+        daemon=True,
+        name="BluetoothReader"
     )
     bt_thread.start()
+    print(f"[1/2] Sensor thread started (PID: {bt_thread.ident})")
 
-    # Launch Web Dashboard
-    print("Dashboard available at http://127.0.0.1:5000")
-    app.run(debug=False, host="0.0.0.0", port=5000)
+    # Brief pause to let the thread initialize before Flask starts
+    time.sleep(0.5)
+
+    # --- Start Flask ---
+    print("[2/2] Dashboard → http://127.0.0.1:5000")
+    print("      Press Ctrl+C to stop.\n")
+    try:
+        # debug=False is required when using threads
+        # use_reloader=False prevents Flask from spawning a second process
+        app.run(debug=False, host="0.0.0.0", port=5000, use_reloader=False)
+    except KeyboardInterrupt:
+        print("\nShutting down...")
+    except Exception as e:
+        print(f"[CRITICAL] Flask failed: {e}")
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

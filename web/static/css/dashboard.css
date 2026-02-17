@@ -1,0 +1,509 @@
+/* =============================================================================
+   web/static/css/dashboard.css
+
+   ORGANISATION:
+     1. CSS Variables (design tokens — change these to retheme the whole app)
+     2. Reset & Base
+     3. Layout (header, main, grids)
+     4. Component styles (cards, badges, charts, alerts)
+     5. Animations
+     6. Responsive (mobile)
+============================================================================= */
+
+
+/* =============================================================================
+   1. CSS VARIABLES — Design Tokens
+
+   WHY VARIABLES?
+   Defining colours and sizes once here means you can retheme the entire
+   dashboard by changing 5 lines instead of hunting through 200 lines of CSS.
+
+   Access them anywhere below with: var(--name)
+============================================================================= */
+:root {
+    /* Colour palette */
+    --bg-deep:        #080e1a;      /* page background */
+    --bg-card:        #0f1c2e;      /* card surface */
+    --bg-card-hover:  #152338;      /* card on hover */
+    --bg-card-border: #1e3a5f;      /* card border */
+
+    --accent-blue:    #38bdf8;      /* primary accent */
+    --accent-purple:  #a78bfa;      /* sessions colour */
+    --accent-red:     #ef4444;      /* HR / alerts */
+    --accent-green:   #22c55e;      /* angle */
+    --accent-orange:  #f97316;      /* warnings */
+
+    --text-primary:   #e2e8f0;
+    --text-secondary: #7d9ab5;
+    --text-muted:     #3d5a73;
+
+    /* Typography */
+    --font-display: 'Space Mono', monospace;    /* numbers, values */
+    --font-body:    'DM Sans', sans-serif;      /* labels, text */
+
+    /* Spacing */
+    --gap:    1rem;
+    --radius: 0.875rem;
+
+    /* Transitions */
+    --ease: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+
+/* =============================================================================
+   2. RESET & BASE
+============================================================================= */
+*, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+    background-color: var(--bg-deep);
+    background-image:
+        radial-gradient(ellipse at 20% 10%, rgba(56, 189, 248, 0.04) 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 80%, rgba(167, 139, 250, 0.04) 0%, transparent 50%);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    padding: 1.5rem;
+    line-height: 1.5;
+}
+
+/* Utility */
+.hidden { display: none !important; }
+
+button {
+    cursor: pointer;
+    border: none;
+    background: none;
+    font-family: inherit;
+}
+
+code {
+    font-family: var(--font-display);
+    font-size: 0.8em;
+    background: rgba(56, 189, 248, 0.1);
+    padding: 0.1em 0.4em;
+    border-radius: 4px;
+    color: var(--accent-blue);
+}
+
+
+/* =============================================================================
+   3. LAYOUT
+============================================================================= */
+
+/* --- Header --- */
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--bg-card-border);
+}
+
+.header-left {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+}
+
+.logo {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--accent-blue);
+    letter-spacing: -0.02em;
+}
+
+.version {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    font-family: var(--font-display);
+}
+
+.header-right {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+}
+
+.uptime-label {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    font-family: var(--font-display);
+}
+
+/* --- Main container --- */
+.main-content {
+    max-width: 1280px;
+    margin: 0 auto;
+}
+
+/* --- Section labels (dividers between groups) --- */
+.section-label {
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text-muted);
+    margin: 1.5rem 0 0.75rem;
+}
+
+/* --- Stats grid (3 sensor cards) --- */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--gap);
+}
+
+/* --- Info row (status + recommendation side by side) --- */
+.info-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--gap);
+    margin-top: var(--gap);
+}
+
+/* --- Session summary row (4 mini cards) --- */
+.session-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--gap);
+    margin-top: var(--gap);
+}
+
+/* --- Charts row (2 charts side by side) --- */
+.charts-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--gap);
+    margin-top: var(--gap);
+}
+
+
+/* =============================================================================
+   4. COMPONENTS
+============================================================================= */
+
+/* --- Base Card --- */
+.card {
+    background: var(--bg-card);
+    border: 1px solid var(--bg-card-border);
+    border-radius: var(--radius);
+    padding: 1.25rem 1.5rem;
+    transition: border-color 0.2s var(--ease), background 0.2s var(--ease);
+}
+
+.card:hover {
+    border-color: rgba(56, 189, 248, 0.25);
+    background: var(--bg-card-hover);
+}
+
+.card-label {
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-secondary);
+    margin-bottom: 0.5rem;
+}
+
+/* --- Sensor Cards --- */
+.sensor-card {
+    background: var(--bg-card);
+    border: 1px solid var(--bg-card-border);
+    border-radius: var(--radius);
+    padding: 1.25rem 1.5rem 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    transition: all 0.2s var(--ease);
+    position: relative;
+    overflow: hidden;
+}
+
+.sensor-card::before {
+    /* Subtle top glow line on each card */
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(56,189,248,0.3), transparent);
+}
+
+.sensor-icon {
+    font-size: 1.25rem;
+    line-height: 1;
+}
+
+.sensor-label {
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-secondary);
+}
+
+.sensor-value {
+    font-family: var(--font-display);
+    font-size: 3rem;
+    font-weight: 700;
+    line-height: 1;
+    /* Each card overrides this colour via the id #card-hr etc. */
+}
+
+.sensor-unit {
+    font-size: 0.65rem;
+    color: var(--text-muted);
+    font-family: var(--font-display);
+}
+
+/* Coloured value per card */
+#card-hr    .sensor-value { color: var(--accent-red);   }
+#card-emg   .sensor-value { color: var(--accent-blue);  }
+#card-angle .sensor-value { color: var(--accent-green); }
+
+/* --- Progress bar inside sensor cards --- */
+.sensor-bar-wrap {
+    height: 3px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-top: 0.25rem;
+}
+
+.sensor-bar {
+    height: 100%;
+    width: 0%;  /* set by JS */
+    background: var(--bar-color);
+    border-radius: 2px;
+    transition: width 0.4s var(--ease);
+}
+
+/* --- Status Card --- */
+.status-card { }
+
+.status-text {
+    font-size: 1.1rem;
+    font-weight: 800;
+    margin: 0.25rem 0 0.25rem;
+    min-height: 1.6rem;
+}
+
+.mode-text {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    font-family: var(--font-display);
+}
+
+/* --- Recommendation Card --- */
+.rec-card {
+    background: rgba(15, 28, 46, 0.8);
+    border: 1px solid rgba(56, 189, 248, 0.2);
+    border-radius: var(--radius);
+    padding: 1.25rem 1.5rem;
+}
+
+.rec-card .card-label {
+    color: var(--accent-blue);
+}
+
+.rec-values {
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    margin-top: 0.75rem;
+}
+
+.rec-divider {
+    width: 1px;
+    height: 3rem;
+    background: var(--bg-card-border);
+}
+
+.rec-number {
+    font-family: var(--font-display);
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: var(--accent-blue);
+    line-height: 1;
+}
+
+.rec-label {
+    font-size: 0.65rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-top: 0.25rem;
+}
+
+/* --- Mini Cards (session summary) --- */
+.mini-card {
+    background: var(--bg-card);
+    border: 1px solid var(--bg-card-border);
+    border-radius: var(--radius);
+    padding: 1rem;
+    text-align: center;
+    transition: all 0.2s var(--ease);
+}
+
+.mini-card:hover { background: var(--bg-card-hover); }
+
+.mini-val {
+    font-size: 1.75rem;
+    font-weight: 700;
+    font-family: var(--font-display);
+    line-height: 1;
+}
+
+.mini-label {
+    font-size: 0.62rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-top: 0.35rem;
+}
+
+/* --- Chart Cards --- */
+.chart-card {
+    background: var(--bg-card);
+    border: 1px solid var(--bg-card-border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+}
+
+.chart-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
+}
+
+.chart-title {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-secondary);
+}
+
+.chart-badge {
+    font-size: 0.6rem;
+    font-weight: 700;
+    padding: 0.2em 0.6em;
+    border-radius: 9999px;
+    font-family: var(--font-display);
+}
+
+/* --- Mode Badge (header) --- */
+.mode-badge {
+    padding: 0.3rem 0.85rem;
+    border-radius: 9999px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-family: var(--font-display);
+}
+
+.mode-badge.sim {
+    background: rgba(124, 58, 237, 0.15);
+    color: var(--accent-purple);
+    border: 1px solid rgba(124, 58, 237, 0.4);
+}
+
+.mode-badge.real {
+    background: rgba(34, 197, 94, 0.12);
+    color: var(--accent-green);
+    border: 1px solid rgba(34, 197, 94, 0.35);
+}
+
+/* --- Alert Banner --- */
+.alert-banner {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    background: rgba(127, 29, 29, 0.7);
+    border: 1px solid var(--accent-red);
+    color: #fca5a5;
+    padding: 0.75rem 1.25rem;
+    border-radius: var(--radius);
+    font-weight: 700;
+    margin-bottom: 1.25rem;
+    animation: alertPulse 1.2s ease-in-out infinite alternate;
+}
+
+.alert-icon { font-size: 1.2rem; }
+
+.alert-dismiss {
+    margin-left: auto;
+    color: #fca5a5;
+    font-size: 1rem;
+    opacity: 0.6;
+    transition: opacity 0.15s;
+}
+
+.alert-dismiss:hover { opacity: 1; }
+
+/* --- Simulation Notice (footer) --- */
+.sim-notice {
+    margin-top: 1.5rem;
+    padding: 0.875rem 1.25rem;
+    background: rgba(167, 139, 250, 0.07);
+    border: 1px solid rgba(167, 139, 250, 0.2);
+    border-radius: var(--radius);
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+}
+
+
+/* =============================================================================
+   5. ANIMATIONS
+============================================================================= */
+@keyframes alertPulse {
+    from { opacity: 1; box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.3); }
+    to   { opacity: 0.75; box-shadow: 0 0 12px 4px rgba(239, 68, 68, 0.1); }
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+.sensor-card, .card, .mini-card, .chart-card {
+    animation: fadeIn 0.4s var(--ease) both;
+}
+
+/* Stagger the card animations so they appear one after another */
+.stats-grid   .sensor-card:nth-child(1) { animation-delay: 0.05s; }
+.stats-grid   .sensor-card:nth-child(2) { animation-delay: 0.10s; }
+.stats-grid   .sensor-card:nth-child(3) { animation-delay: 0.15s; }
+.session-row  .mini-card:nth-child(1)   { animation-delay: 0.20s; }
+.session-row  .mini-card:nth-child(2)   { animation-delay: 0.25s; }
+.session-row  .mini-card:nth-child(3)   { animation-delay: 0.30s; }
+.session-row  .mini-card:nth-child(4)   { animation-delay: 0.35s; }
+
+
+/* =============================================================================
+   6. RESPONSIVE
+============================================================================= */
+@media (max-width: 900px) {
+    .stats-grid   { grid-template-columns: 1fr; }
+    .info-row     { grid-template-columns: 1fr; }
+    .session-row  { grid-template-columns: repeat(2, 1fr); }
+    .charts-row   { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 480px) {
+    body          { padding: 1rem; }
+    .header       { flex-direction: column; align-items: flex-start; gap: 0.75rem; }
+    .session-row  { grid-template-columns: 1fr 1fr; }
+    .sensor-value { font-size: 2.25rem; }
+}

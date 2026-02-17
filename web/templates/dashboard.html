@@ -1,70 +1,239 @@
+{# =============================================================================
+web/templates/dashboard.html
+
+WHAT IS JINJA?
+Jinja is Flask's templating language. It lets Python variables and logic
+live inside your HTML. The {{ }} and {% %} tags are Jinja — Flask replaces
+them with real values before sending the page to the browser.
+
+JINJA SYNTAX CHEATSHEET:
+{{ variable }}           → print a value
+{% if condition %}       → start an if block
+{% elif condition %}     → else if
+{% else %}               → else
+{% endif %}              → close an if block
+{% for x in list %}      → loop
+{% endfor %}             → close loop
+{# comment #}            → comment (not sent to browser)
+
+VARIABLES AVAILABLE HERE (passed from app.py → render_template):
+simulation_mode  → bool: True if running in simulation
+patient_id       → str: e.g. "PAT_001"
+version          → str: app version string
+============================================================================= #}
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Rehab Monitor</title>
-    <!-- Link to the external CSS file -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    {# Page title changes based on mode — Jinja if/else #}
+    <title>
+        {% if simulation_mode %}
+        [SIM] Rehab Robot Dashboard
+        {% else %}
+        Rehab Robot Dashboard — {{ patient_id }}
+        {% endif %}
+    </title>
+
+    {# Google Font — loaded once from CDN #}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@400;600;800&display=swap"
+          rel="stylesheet">
+
+    {# Our CSS file — url_for() generates the correct path regardless of deployment #}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
 </head>
 <body>
-<div class="container">
-    <h1>Recovery Robotics Dashboard</h1>
 
-    <div class="stats-grid">
-        <!-- Heart Rate Card -->
-        <div class="card">
-            <h3 class="card-label">Heart Rate</h3>
-            <p id="hr" class="value">0</p>
-            <span class="unit">BPM</span>
-        </div>
-
-        <!-- EMG Card -->
-        <div class="card">
-            <h3 class="card-label">Muscle EMG</h3>
-            <p id="emg" class="value">0</p>
-            <span class="unit">mV</span>
-        </div>
-
-        <!-- Angle Card -->
-        <div class="card">
-            <h3 class="card-label">Joint Angle</h3>
-            <p id="angle" class="value">0°</p>
-            <span class="unit">Degrees</span>
-        </div>
+{# =========================================================
+HEADER
+url_for('static', ...) is Jinja generating the correct
+URL for your static files automatically.
+========================================================= #}
+<header class="header">
+    <div class="header-left">
+        <h1 class="logo">🦾 RehabOS</h1>
+        <span class="version">v{{ version }}</span>
     </div>
 
-    <div class="status-bar">
-        <h3 class="card-label">System Status</h3>
-        <p id="status" class="status-text">Initializing...</p>
-    </div>
+    <div class="header-right">
+        {# Mode badge — Jinja picks the CSS class and label #}
+        <span class="mode-badge {{ 'sim' if simulation_mode else 'real' }}">
+                {% if simulation_mode %}
+                    ⚙ Simulation Mode
+                {% else %}
+                    📡 Hardware — {{ patient_id }}
+                {% endif %}
+            </span>
 
-    <div class="recommendation-box">
-        <h3 class="rec-title">Next Session Recommendation</h3>
-        <p id="rec" class="rec-text">Waiting for data collection...</p>
+        <span class="uptime-label">Uptime: <span id="uptime">0s</span></span>
     </div>
+</header>
+
+{# =========================================================
+ALERT BANNER
+Hidden by default. JS shows it when alert is not null.
+========================================================= #}
+<div id="alert-banner" class="alert-banner hidden">
+    <span class="alert-icon">⚠️</span>
+    <span id="alert-text">Alert</span>
+    <button onclick="document.getElementById('alert-banner').classList.add('hidden')"
+            class="alert-dismiss">✕
+    </button>
 </div>
 
-<script>
-    function updateDashboard() {
-        fetch('/data')
-                .then(response => response.json())
-                .then(data => {
-                    document.getElementById('hr').innerText = data.hr;
-                    document.getElementById('emg').innerText = data.emg;
-                    document.getElementById('angle').innerText = data.angle + "°";
-                    document.getElementById('status').innerText = data.status;
+<main class="main-content">
 
-                    if (data.recommendation && data.recommendation.max_angle > 0) {
-                        document.getElementById('rec').innerText =
-                                `Suggested Angle: ${data.recommendation.max_angle}° | Speed: ${data.recommendation.speed}`;
-                    }
-                })
-                .catch(error => console.error('Error fetching data:', error));
-    }
+    {# =========================================================
+    SECTION 1: LIVE SENSOR READINGS (3 cards)
+    ========================================================= #}
+    <section class="section-label">Live Sensor Data</section>
 
-    // Update every 500ms
-    setInterval(updateDashboard, 500);
-</script>
+    <div class="stats-grid">
+
+        <div class="sensor-card" id="card-hr">
+            <div class="sensor-icon">♥</div>
+            <div class="sensor-body">
+                <p class="sensor-label">Heart Rate</p>
+                {# id="hr-val" is targeted by dashboard.js to update the number #}
+                <p class="sensor-value" id="hr-val">—</p>
+                <p class="sensor-unit">BPM</p>
+            </div>
+            <div class="sensor-bar-wrap">
+                {# Width is set by JS based on value / max #}
+                <div class="sensor-bar" id="hr-bar" style="--bar-color: #ef4444;"></div>
+            </div>
+        </div>
+
+        <div class="sensor-card" id="card-emg">
+            <div class="sensor-icon">⚡</div>
+            <div class="sensor-body">
+                <p class="sensor-label">EMG Signal</p>
+                <p class="sensor-value" id="emg-val">—</p>
+                <p class="sensor-unit">ADC (0–4095)</p>
+            </div>
+            <div class="sensor-bar-wrap">
+                <div class="sensor-bar" id="emg-bar" style="--bar-color: #3b82f6;"></div>
+            </div>
+        </div>
+
+        <div class="sensor-card" id="card-angle">
+            <div class="sensor-icon">📐</div>
+            <div class="sensor-body">
+                <p class="sensor-label">Servo Angle</p>
+                <p class="sensor-value" id="angle-val">—</p>
+                <p class="sensor-unit">Degrees</p>
+            </div>
+            <div class="sensor-bar-wrap">
+                <div class="sensor-bar" id="angle-bar" style="--bar-color: #22c55e;"></div>
+            </div>
+        </div>
+
+    </div>
+
+    {# =========================================================
+    SECTION 2: STATUS + RECOMMENDATION
+    ========================================================= #}
+    <div class="info-row">
+
+        <div class="card status-card">
+            <p class="card-label">Robot Status</p>
+            <p class="status-text" id="status-text">Connecting…</p>
+            <p class="mode-text" id="mode-text">—</p>
+        </div>
+
+        <div class="card rec-card">
+            <p class="card-label">
+                {% if simulation_mode %}
+                Adaptive Recommendation (Rule-Based)
+                {% else %}
+                Adaptive Recommendation
+                {% endif %}
+            </p>
+            <div class="rec-values">
+                <div class="rec-item">
+                    <div class="rec-number" id="rec-angle">—</div>
+                    <div class="rec-label">Max Angle °</div>
+                </div>
+                <div class="rec-divider"></div>
+                <div class="rec-item">
+                    <div class="rec-number" id="rec-speed">—</div>
+                    <div class="rec-label">Speed (0–1)</div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    {# =========================================================
+    SECTION 3: SESSION SUMMARY STATS
+    ========================================================= #}
+    <section class="section-label">Last Session Summary</section>
+
+    <div class="session-row">
+        <div class="mini-card">
+            <div class="mini-val" id="sess-count" style="color:#a78bfa">—</div>
+            <div class="mini-label">Total Sessions</div>
+        </div>
+        <div class="mini-card">
+            <div class="mini-val" id="sess-avg-hr" style="color:#ef4444">—</div>
+            <div class="mini-label">Avg HR (BPM)</div>
+        </div>
+        <div class="mini-card">
+            <div class="mini-val" id="sess-max-angle" style="color:#22c55e">—</div>
+            <div class="mini-label">Max Angle °</div>
+        </div>
+        <div class="mini-card">
+            <div class="mini-val" id="sess-emg" style="color:#3b82f6">—</div>
+            <div class="mini-label">Avg EMG</div>
+        </div>
+    </div>
+
+    {# =========================================================
+    SECTION 4: LIVE CHARTS
+    ========================================================= #}
+    <section class="section-label">Live Signal Charts</section>
+
+    <div class="charts-row">
+        <div class="chart-card">
+            <div class="chart-header">
+                <span class="chart-title">Heart Rate</span>
+                <span class="chart-badge" style="background:#ef444433; color:#ef4444">BPM</span>
+            </div>
+            {# Chart.js draws onto this canvas element #}
+            <canvas id="hrChart"></canvas>
+        </div>
+        <div class="chart-card">
+            <div class="chart-header">
+                <span class="chart-title">EMG Signal</span>
+                <span class="chart-badge" style="background:#3b82f633; color:#3b82f6">ADC</span>
+            </div>
+            <canvas id="emgChart"></canvas>
+        </div>
+    </div>
+
+    {# =========================================================
+    JINJA EXAMPLE: Conditional footer message
+    This block only renders if simulation_mode is True.
+    It never appears in production (real hardware mode).
+    ========================================================= #}
+    {% if simulation_mode %}
+    <div class="sim-notice">
+        🧪 Running in <strong>Simulation Mode</strong> — data is randomly generated.
+        To switch to real hardware, set <code>SIMULATION_MODE = False</code> in
+        <code>config.py</code> and restart.
+    </div>
+    {% endif %}
+
+</main>
+
+{# Chart.js from CDN — must load BEFORE dashboard.js #}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+
+{# Our JS file — url_for() generates the correct path #}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+
 </body>
 </html>
