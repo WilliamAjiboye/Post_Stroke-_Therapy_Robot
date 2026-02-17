@@ -1,5 +1,5 @@
 <h1 align="center">NeuroRehab-AI 🧠🤖</h1>
-<h3 align="center">Adaptive Bio-Robotic Recovery for Post-Stroke Hemiparesis</h3>
+<h3 align="center">Adaptive Bio-Robotic Recovery for Post-Stroke Therapy</h3>
 
 <p align="center">
   <img src="https://img.shields.io/badge/python-3670A0?style=for-the-badge&logo=python&logoColor=ffdd54" />
