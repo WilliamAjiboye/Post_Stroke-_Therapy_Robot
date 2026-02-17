@@ -1,3 +1,4 @@
+import config
 # import serial
 # import time
 # import random
@@ -38,9 +39,9 @@
 #             latest_data["hr"] = hr
 #             latest_data["angle"] = angle
 #
-#             if hr > 120:
+            # if hr > config.HR_DISCOMFORT_THRESHOLD:
 #                 latest_data["status"] = "⚠️ Discomfort Detected"
-#             elif emg > 300:
+#             elif emg > config.EMG_ACTIVE_THRESHOLD:
 #                 latest_data["status"] = "Active-Assisted Mode"
 #             else:
 #                 latest_data["status"] = "Passive Mode"
@@ -99,9 +100,9 @@ def start_bluetooth(port="MOCK", baud=9600):
             latest_data["angle"] = angle
 
             # Logic for Status
-            if hr > 120:
+            if hr > config.HR_DISCOMFORT_THRESHOLD:
                 latest_data["status"] = "⚠️ DISCOMFORT DETECTED"
-            elif emg > 400:
+            elif emg > config.EMG_ACTIVE_THRESHOLD:
                 latest_data["status"] = "Active-Assisted Mode"
             else:
                 latest_data["status"] = "Passive Mode"
@@ -122,7 +123,11 @@ def start_bluetooth(port="MOCK", baud=9600):
                 log_session(patient.patient_id, session_data)
 
                 # Get adaptation settings
-                latest_data["recommendation"] = adaptive_training(patient)
+                try:
+                    latest_data["recommendation"] = adaptive_training(patient)
+                except Exception as e:
+                    latest_data["status"] = f"⚠️ Adaptation Error: {e}"
+                    latest_data["recommendation"] = {"max_angle": 70, "speed": 0.3}
 
                 print(f"Session Logged: Avg HR {session_data['avg_hr']}")
 

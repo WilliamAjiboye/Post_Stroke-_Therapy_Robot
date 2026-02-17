@@ -1,39 +1,45 @@
-#include <SoftwareSerial.h>
-#include <Servo.h>
+#include <HardwareSerial.h>
+#include <ESP32Servo.h>
 
 // --- CONFIGURATION ---
-// HC-05: Connect TX to Pin 10, RX to Pin 11
-SoftwareSerial bluetooth(10, 11); 
+// HC-05: Connect TX to GPIO 16 (RX2), RX to GPIO 17 (TX2)
+// Use a voltage divider on TX2 -> HC-05 RX (HC-05 is 3.3V logic tolerant but double-check your module)
+HardwareSerial bluetooth(2); // UART2
 
 Servo elbowServo;
 
 // Pins
-const int EMG_PIN = A0;
-const int ECG_PIN = A1;
-const int SERVO_PIN = 9;
+const int EMG_PIN   = 34; // ADC1_CH6 - input only, good for analog
+const int ECG_PIN   = 35; // ADC1_CH7 - input only, good for analog
+const int SERVO_PIN = 18; // PWM capable GPIO
 
 // Constants
-const int EMG_THRESHOLD = 300; // Adjust based on patient strength
-const int HR_MAX_LIMIT = 120;  // Safety limit
-const int ECG_THRESHOLD = 700; // Peak detection threshold (for R-peak)
+// NOTE: ESP32 ADC is 12-bit (0-4095) vs Arduino's 10-bit (0-1023)
+// Original thresholds scaled by factor of ~4
+const int EMG_THRESHOLD = 1200; // ~300 on Arduino (adjust per patient strength)
+const int HR_MAX_LIMIT  = 120;  // Safety BPM limit
+const int ECG_THRESHOLD = 2800; // ~700 on Arduino (R-peak detection threshold)
 
 // Variables for Heart Rate
 unsigned long lastPeakTime = 0;
-int heartRate = 75; 
+int heartRate = 75;
 
 // Variables for Motion
 int currentAngle = 0;
-int targetAngle = 0;
+int targetAngle  = 0;
 unsigned long lastMoveTime = 0;
 bool safetyHalt = false;
 
 void setup() {
-  Serial.begin(9600);        // For PC USB Debugging
-  bluetooth.begin(9600);     // For Python Bluetooth Monitor
-  
-  elbowServo.attach(SERVO_PIN);
-  elbowServo.write(0);       // Initialize to neutral 0 degrees
-  
+  Serial.begin(115200);              // USB Serial for debugging (ESP32 typically uses 115200)
+  bluetooth.begin(9600, SERIAL_8N1, 16, 17); // HC-05: RX=GPIO16, TX=GPIO17
+
+  // Allocate a PWM timer for the servo (ESP32Servo requirement)
+  ESP32PWM::allocateTimer(0);
+  elbowServo.setPeriodHertz(50);     // Standard 50Hz servo signal
+  elbowServo.attach(SERVO_PIN, 500, 2400); // Min/max pulse width in µs
+  elbowServo.write(0);               // Initialize to neutral 0 degrees
+
   Serial.println("Rehab Robot Initialized...");
 }
 
@@ -43,7 +49,6 @@ void loop() {
   int ecgValue = analogRead(ECG_PIN);
 
   // 2. CALCULATE HEART RATE (Peak Detection)
-  // Check if ECG signal crosses threshold and if enough time has passed (debounce)
   if (ecgValue > ECG_THRESHOLD && (millis() - lastPeakTime > 450)) {
     unsigned long timeBetweenPeaks = millis() - lastPeakTime;
     heartRate = 60000 / timeBetweenPeaks; // Convert ms to BPM
@@ -51,49 +56,41 @@ void loop() {
   }
 
   // 3. SAFETY CHECK (Supervisory Logic)
-  if (heartRate > HR_MAX_LIMIT) {
-    safetyHalt = true;
-  } else {
-    safetyHalt = false;
-  }
+  safetyHalt = (heartRate > HR_MAX_LIMIT);
 
   // 4. CONTROL LOGIC (Modes)
   if (safetyHalt) {
-    // Mode: Safety Hold
-    // Stay at current position for patient safety
-  } 
+    // Mode: Safety Hold - stay at current position
+  }
   else if (emgValue > EMG_THRESHOLD) {
-    // Mode: Active-Assisted
-    // If patient tries to move, the robot assists to 90 degrees
+    // Mode: Active-Assisted - robot assists to 90 degrees
     targetAngle = 90;
-  } 
+  }
   else {
-    // Mode: Passive
-    // Gently cycle between 0 and 60 degrees if no muscle activity
-    if (millis() - lastMoveTime > 3000) { 
-        targetAngle = (targetAngle == 0) ? 60 : 0;
-        lastMoveTime = millis();
+    // Mode: Passive - gently cycle between 0 and 60 degrees
+    if (millis() - lastMoveTime > 3000) {
+      targetAngle = (targetAngle == 0) ? 60 : 0;
+      lastMoveTime = millis();
     }
   }
 
-  // Smooth Servo Movement (prevents jerky motions)
+  // Smooth Servo Movement (prevents jerky motion)
   if (currentAngle < targetAngle) currentAngle++;
   if (currentAngle > targetAngle) currentAngle--;
   elbowServo.write(currentAngle);
 
-  // 5. DATA PACKAGING & TRANSMISSION
-  // This sends "EMG,HR,ANGLE" followed by a Newline (\n)
+  // 5. DATA PACKAGING & TRANSMISSION ("EMG,HR,ANGLE\n")
   bluetooth.print(emgValue);
   bluetooth.print(",");
   bluetooth.print(heartRate);
   bluetooth.print(",");
-  bluetooth.println(currentAngle); 
+  bluetooth.println(currentAngle);
 
-  // Optional: Debugging to Serial Monitor
+  // USB Serial Debugging
   Serial.print("BT Data: ");
-  Serial.print(emgValue); Serial.print(",");
+  Serial.print(emgValue);  Serial.print(",");
   Serial.print(heartRate); Serial.print(",");
   Serial.println(currentAngle);
 
-  delay(50); // Small delay for stability
+  delay(50);
 }

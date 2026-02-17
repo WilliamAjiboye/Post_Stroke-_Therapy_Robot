@@ -6,3 +6,15 @@ latest_data = {
     "status": "Disconnected",
     "recommendation": {"max_angle": 0, "speed": 0}
 }
+
+import threading
+_lock = threading.Lock()
+latest_data = { ... }
+
+def update_data(new_values: dict):
+    with _lock:
+        latest_data.update(new_values)
+
+def read_data():
+    with _lock:
+        return latest_data.copy()
