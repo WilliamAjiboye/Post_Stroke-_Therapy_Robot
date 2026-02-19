@@ -13,7 +13,7 @@
 #   1. A background thread starts the Bluetooth reader (real or simulated)
 #   2. That thread continuously writes sensor data to shared state (web/state.py)
 #   3. Flask starts and serves the dashboard at http://localhost:5000
-#   4. The dashboard polls /data every second and updates charts in real time
+#   4. The dashboard polls /api/data every second and updates charts in real time
 # =============================================================================
 
 import threading
@@ -26,9 +26,8 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, BASE_DIR)
 
 from config import SIMULATION_MODE, SERIAL_PORT, BAUD_RATE
-from web.app import app, init_database, seed_admin_account, set_patient
+from web.app import app, init_database, seed_admin_account
 from web.bluetooth_reader import start_bluetooth
-from modules.patient_profile import PatientProfile
 
 
 def main():
@@ -39,21 +38,15 @@ def main():
         print(f"  Port: {SERIAL_PORT} @ {BAUD_RATE} baud")
     print("=" * 55)
 
-    # Create the patient (later this can be selected via UI)
-    patient = PatientProfile("PAT_001")
-
     # Initialize database and ensure admin account exists.
     init_database()
     seed_admin_account()
-
-    # Give Flask access to the patient for /patient and /history routes
-    set_patient(patient)
 
     # --- Start Bluetooth/Simulation Thread ---
     # daemon=True means this thread dies automatically when Flask stops
     bt_thread = threading.Thread(
         target=start_bluetooth,
-        args=(SERIAL_PORT, BAUD_RATE, patient),
+        args=(SERIAL_PORT, BAUD_RATE),
         daemon=True,
         name="BluetoothReader"
     )

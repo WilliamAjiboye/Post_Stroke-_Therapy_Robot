@@ -49,6 +49,7 @@ int targetAngle       = 0;
 int commandedMaxAngle = 90;       // Can be overridden by Python via Bluetooth command
 unsigned long lastMoveTime = 0;
 bool safetyHalt       = false;
+bool sessionEnabled   = false;
 
 // --- WATCHDOG ---
 // If no valid sensor data for WATCHDOG_MS, halt the servo
@@ -92,11 +93,13 @@ void loop() {
         String cmd = bluetooth.readStringUntil('\n');
         cmd.trim();
 
-        if (cmd == "HALT") {
+        if (cmd == "HALT" || cmd == "STOP_SESSION" || cmd.startsWith("SESSION_STOP:")) {
+            sessionEnabled = false;
             safetyHalt = true;
             Serial.println("[CMD] Remote HALT received");
         }
-        else if (cmd == "RESUME") {
+        else if (cmd == "RESUME" || cmd == "START_SESSION" || cmd.startsWith("SESSION_START:")) {
+            sessionEnabled = true;
             safetyHalt = false;
             Serial.println("[CMD] Remote RESUME received");
         }
@@ -157,11 +160,15 @@ void loop() {
         Serial.println("[WATCHDOG] Sensor timeout — halting servo");
     }
 
-    if (heartRate > HR_MAX_LIMIT && heartRate != 0) {
+    if (!sessionEnabled) {
         safetyHalt = true;
-    } else if (heartRate <= HR_MAX_LIMIT && heartRate != 0 && !hardwareFault) {
-        // Only auto-resume if HR is back in range AND sensors are working
-        safetyHalt = false;
+    } else {
+        if (heartRate > HR_MAX_LIMIT && heartRate != 0) {
+            safetyHalt = true;
+        } else if (heartRate <= HR_MAX_LIMIT && heartRate != 0 && !hardwareFault) {
+            // Only auto-resume if HR is back in range AND sensors are working
+            safetyHalt = false;
+        }
     }
 
     // -------------------------------------------------------------------------

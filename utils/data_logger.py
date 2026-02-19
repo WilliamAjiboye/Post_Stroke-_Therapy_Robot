@@ -17,6 +17,7 @@ import csv
 import time
 import os
 import logging
+import re
 from config import LOG_DIR
 
 # Ensure log directory exists
@@ -32,18 +33,48 @@ logging.basicConfig(
 event_log = logging.getLogger("rehab_robot")
 
 
+def _safe_name(name: str) -> str:
+    cleaned = re.sub(r"[^a-zA-Z0-9._-]", "_", (name or "").strip())
+    return cleaned or "unknown_user"
+
+
+def _normalize_user_id(user_id) -> str:
+    try:
+        value = int(user_id)
+        return f"user_{value:06d}"
+    except (TypeError, ValueError):
+        return _safe_name(str(user_id))
+
+
+def _user_log_dir(user_id) -> str:
+    directory = os.path.join(LOG_DIR, _normalize_user_id(user_id))
+    os.makedirs(directory, exist_ok=True)
+    return directory
+
+
+def _append_user_event(user_id, message: str) -> None:
+    user_events = os.path.join(_user_log_dir(user_id), "events.log")
+    with open(user_events, "a", encoding="utf-8") as f:
+        f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {message}\n")
+
+
 # =============================================================================
 # Session Logger
 # =============================================================================
 
-def log_session(patient_id: str, session_data: dict, recommendation: dict = None):
+def log_session(
+    patient_id: str,
+    session_data: dict,
+    recommendation: dict = None,
+    user_id="system",
+):
     """
     Appends one session summary row to the patient's session CSV.
 
     session_data keys: avg_hr, max_hr, emg_avg, max_angle
     recommendation:    {"max_angle": X, "speed": Y} — optional, logged if given
     """
-    filename = os.path.join(LOG_DIR, f"{patient_id}_sessions.csv")
+    filename = os.path.join(_user_log_dir(user_id), f"{patient_id}_sessions.csv")
     file_exists = os.path.isfile(filename)
 
     with open(filename, "a", newline="") as f:
@@ -63,14 +94,25 @@ def log_session(patient_id: str, session_data: dict, recommendation: dict = None
             recommendation.get("speed", "")     if recommendation else "",
         ])
 
-    event_log.info(f"[{patient_id}] Session logged — avg_hr={session_data.get('avg_hr', 0):.1f}")
+    event_log.info(
+        f"[{user_id}/{patient_id}] Session logged — avg_hr={session_data.get('avg_hr', 0):.1f}"
+    )
+    _append_user_event(
+        user_id,
+        f"[{patient_id}] Session logged avg_hr={session_data.get('avg_hr', 0):.1f}",
+    )
 
 
 # =============================================================================
 # ML Training Data Logger
 # =============================================================================
 
-def log_ml_training_sample(patient_id: str, features: dict, recommendation: dict):
+def log_ml_training_sample(
+    patient_id: str,
+    features: dict,
+    recommendation: dict,
+    user_id="system",
+):
     """
     Logs a (features, label) pair for ML training.
 
@@ -84,7 +126,7 @@ def log_ml_training_sample(patient_id: str, features: dict, recommendation: dict
     if features is None:
         return
 
-    filename = os.path.join(LOG_DIR, f"{patient_id}_ml_training.csv")
+    filename = os.path.join(_user_log_dir(user_id), f"{patient_id}_ml_training.csv")
     file_exists = os.path.isfile(filename)
 
     # Column order must stay consistent — do not reorder these
@@ -126,6 +168,7 @@ def log_event(message: str, level: str = "info"):
     getattr(event_log, level, event_log.info)(message)
 
 
-def log_alert(patient_id: str, alert_type: str, value):
+def log_alert(patient_id: str, alert_type: str, value, user_id="system"):
     """Log a patient safety alert."""
-    event_log.warning(f"[{patient_id}] ALERT: {alert_type} = {value}")
+    event_log.warning(f"[{user_id}/{patient_id}] ALERT: {alert_type} = {value}")
+    _append_user_event(user_id, f"[{patient_id}] ALERT {alert_type}={value}")

@@ -41,13 +41,18 @@ ML_MODEL_ENABLED = False
 ML_MODEL_PATH = "ml/saved_model/rehab_model.pkl"
 
 # --- CREDENTIALS / SECRETS (loaded from .env via os.getenv) ---
-SECRET_KEY = os.getenv("SECRET_KEY", "change-me-in-env")
-SQLALCHEMY_DATABASE_URI = os.getenv(
-    "DATABASE_URL",
-    "sqlite:///rehab_robot.db",
-)
+def _require_env(name: str) -> str:
+    value = os.getenv(name)
+    if value is None or not value.strip():
+        raise RuntimeError(f"Missing required environment variable: {name}")
+    return value.strip()
+
+
+SECRET_KEY = _require_env("SECRET_KEY")
+# Database settings are operational config, not credentials.
+SQLALCHEMY_DATABASE_URI = "sqlite:///rehab_robot.db"
 SQLALCHEMY_TRACK_MODIFICATIONS = False
 
-ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "admin")
-ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "admin@rehab.local")
-ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "ChangeMe123!")
+ADMIN_USERNAME = _require_env("ADMIN_USERNAME")
+ADMIN_EMAIL = _require_env("ADMIN_EMAIL").lower()
+ADMIN_PASSWORD = _require_env("ADMIN_PASSWORD")

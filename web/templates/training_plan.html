@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>RehabOS Training Plan</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@400;600;800&display=swap"
+          rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+</head>
+<body>
+<div class="app-shell">
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <div class="sidebar-title">RehabOS</div>
+            <div class="sidebar-version">v{{ version }}</div>
+        </div>
+
+        <div class="sidebar-user">
+            <div class="user-avatar">{{ avatar_initial }}</div>
+            <div>
+                <div class="user-greeting">Hi {{ display_name }}</div>
+                <div class="user-sub">{{ user_email }}</div>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <a class="nav-item" href="{{ url_for('dashboard') }}">Dashboard</a>
+            <a class="nav-item active" href="{{ url_for('training_plan') }}">Training Plan</a>
+            <a class="nav-item" href="{{ url_for('profile') }}">User Profile</a>
+            {% if current_user.is_admin %}
+                <a class="nav-item" href="{{ url_for('admin.admin_home') }}">Admin</a>
+            {% endif %}
+            <form class="nav-form" method="post" action="{{ url_for('auth.logout') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="nav-item nav-button">Logout</button>
+            </form>
+        </nav>
+    </aside>
+
+    <main class="content">
+        <header class="header">
+            <div class="header-left">
+                <h1 class="logo">Customized Training Plan</h1>
+            </div>
+            <div class="header-right">
+                <button id="refresh-plan-btn" class="action-btn start-btn">Refresh Plan</button>
+            </div>
+        </header>
+
+        <section class="section-label">Plan Status</section>
+        <div class="plan-grid">
+            <div class="card">
+                <p class="card-label">Model Source</p>
+                <p class="plan-value" id="plan-model">-</p>
+                <p class="session-message" id="plan-status">-</p>
+            </div>
+            <div class="card">
+                <p class="card-label">Intensity Level</p>
+                <p class="plan-value" id="plan-intensity">-</p>
+                <p class="session-message">Adaptive to your recent sessions.</p>
+            </div>
+            <div class="card">
+                <p class="card-label">Total Sessions</p>
+                <p class="plan-value" id="plan-sessions">0</p>
+                <p class="session-message">Used for progress calibration.</p>
+            </div>
+        </div>
+
+        <section class="section-label">Current Recommended Targets</section>
+        <div class="plan-grid">
+            <div class="card">
+                <p class="card-label">Max Angle</p>
+                <p class="plan-value" id="plan-angle">-</p>
+            </div>
+            <div class="card">
+                <p class="card-label">Speed</p>
+                <p class="plan-value" id="plan-speed">-</p>
+            </div>
+            <div class="card">
+                <p class="card-label">Patient Key</p>
+                <p class="plan-value" id="plan-patient">-</p>
+            </div>
+        </div>
+
+        <section class="section-label">Plan Notes</section>
+        <div class="card">
+            <ul id="plan-notes" class="plan-notes"></ul>
+        </div>
+
+        <section class="section-label">Recent Session Inputs</section>
+        <div class="card">
+            <div class="table-wrap">
+                <table class="plan-table">
+                    <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Avg HR</th>
+                        <th>Max HR</th>
+                        <th>Avg EMG</th>
+                        <th>Max Angle</th>
+                    </tr>
+                    </thead>
+                    <tbody id="plan-history-body">
+                    <tr><td colspan="5">No sessions yet.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <p id="plan-message" class="session-message"></p>
+    </main>
+</div>
+
+<script src="{{ url_for('static', filename='js/training_plan.js') }}"></script>
+</body>
+</html>

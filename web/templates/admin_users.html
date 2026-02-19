@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>User Management - Rehab Robot</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}">
 </head>
@@ -13,7 +14,10 @@
         <div>
             <a href="{{ url_for('admin.admin_home') }}">Admin Home</a>
             <a href="{{ url_for('dashboard') }}">Therapy Dashboard</a>
-            <a href="{{ url_for('auth.logout') }}">Logout</a>
+            <form class="inline-form" method="post" action="{{ url_for('auth.logout') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="link-btn">Logout</button>
+            </form>
         </div>
     </div>
 
@@ -28,6 +32,7 @@
     <section class="card">
         <h3 style="margin-top:0;">Create User</h3>
         <form method="post" action="{{ url_for('admin.create_user') }}" class="form-grid">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div>
                 <label for="new-username">Username</label>
                 <input id="new-username" name="username" required>
@@ -84,6 +89,7 @@
                     <td>
                         <div class="row-actions">
                             <form method="post" action="{{ url_for('admin.toggle_user_active', user_id=user.id) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 {% if user.is_active_account %}
                                     <input type="hidden" name="activate" value="0">
                                     <button type="submit" class="btn btn-danger">Disable</button>
@@ -94,6 +100,7 @@
                             </form>
 
                             <form method="post" action="{{ url_for('admin.set_user_role', user_id=user.id) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <select name="role">
                                     <option value="user" {% if user.role == "user" %}selected{% endif %}>user</option>
                                     <option value="admin" {% if user.role == "admin" %}selected{% endif %}>admin</option>
@@ -102,6 +109,7 @@
                             </form>
 
                             <form method="post" action="{{ url_for('admin.reset_user_password', user_id=user.id) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <input type="password" name="new_password" minlength="8" placeholder="New password" required>
                                 <button type="submit" class="btn btn-secondary" style="margin-top:0.4rem;">Reset Password</button>
                             </form>

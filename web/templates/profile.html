@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>RehabOS Profile</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@400;600;800&display=swap"
+          rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+</head>
+<body>
+<div class="app-shell">
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <div class="sidebar-title">RehabOS</div>
+            <div class="sidebar-version">v{{ version }}</div>
+        </div>
+
+        <div class="sidebar-user">
+            <div class="user-avatar" id="avatar-initial">{{ avatar_initial }}</div>
+            <div>
+                <div class="user-greeting" id="display-name">Hi {{ display_name }}</div>
+                <div class="user-sub">{{ user_email }}</div>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <a class="nav-item" href="{{ url_for('dashboard') }}">Dashboard</a>
+            <a class="nav-item" href="{{ url_for('training_plan') }}">Training Plan</a>
+            <a class="nav-item active" href="{{ url_for('profile') }}">User Profile</a>
+            {% if current_user.is_admin %}
+                <a class="nav-item" href="{{ url_for('admin.admin_home') }}">Admin</a>
+            {% endif %}
+            <form class="nav-form" method="post" action="{{ url_for('auth.logout') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="nav-item nav-button">Logout</button>
+            </form>
+        </nav>
+    </aside>
+
+    <main class="content">
+        <header class="header">
+            <div class="header-left">
+                <h1 class="logo">Profile Management</h1>
+            </div>
+        </header>
+
+        <section class="section-label">Account Overview</section>
+        <div class="control-grid">
+            <div class="card">
+                <p class="card-label">User Details</p>
+                <p><strong>Username:</strong> <span id="profile-username">{{ username }}</span></p>
+                <p><strong>Email:</strong> <span id="profile-email">{{ user_email }}</span></p>
+                <p><strong>Status:</strong> <span id="account-status">{{ account_status }}</span></p>
+            </div>
+            <div class="card">
+                <p class="card-label">Verify Account</p>
+                <form id="verify-form" class="profile-form">
+                    <label for="verify-password">Confirm password to verify identity</label>
+                    <input id="verify-password" name="password" type="password" required>
+                    <button type="submit" class="action-btn start-btn">Verify Account</button>
+                </form>
+            </div>
+        </div>
+
+        <section class="section-label">Update Account</section>
+        <div class="profile-grid">
+            <div class="card">
+                <p class="card-label">Change Account Details</p>
+                <form id="account-form" class="profile-form">
+                    <label for="account-username">Username</label>
+                    <input id="account-username" name="username" value="{{ username }}" required>
+                    <label for="account-email">Email</label>
+                    <input id="account-email" name="email" type="email" value="{{ user_email }}" required>
+                    <button type="submit" class="action-btn start-btn">Save Account</button>
+                </form>
+            </div>
+            <div class="card">
+                <p class="card-label">Reset Password</p>
+                <form id="password-form" class="profile-form">
+                    <label for="current-password">Current Password</label>
+                    <input id="current-password" name="current_password" type="password" required>
+                    <label for="new-password">New Password</label>
+                    <input id="new-password" name="new_password" type="password" minlength="8" required>
+                    <label for="confirm-password">Confirm New Password</label>
+                    <input id="confirm-password" name="confirm_password" type="password" minlength="8" required>
+                    <button type="submit" class="action-btn stop-btn">Update Password</button>
+                </form>
+            </div>
+        </div>
+
+        <p id="profile-message" class="session-message"></p>
+    </main>
+</div>
+
+<script src="{{ url_for('static', filename='js/profile.js') }}"></script>
+</body>
+</html>

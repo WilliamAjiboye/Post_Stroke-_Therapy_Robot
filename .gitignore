@@ -17,8 +17,10 @@ vendor/
 *.log
 *.tmp
 *.pyc
+__pycache__/
 /build/
 /dist/
+*.icloud
 
 # Sensitive data
 .env

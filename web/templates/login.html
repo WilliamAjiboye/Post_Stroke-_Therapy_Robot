@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Login - Rehab Robot</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}">
 </head>
@@ -10,7 +11,7 @@
 <div class="container" style="max-width: 520px; margin-top: 4rem;">
     <div class="card">
         <h2 style="margin-top:0;">Account Login</h2>
-        <p class="small">Use your username or email and password.</p>
+        <p class="small">Use your email and password.</p>
 
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
@@ -21,13 +22,14 @@
         {% endwith %}
 
         <form method="post" class="form-grid">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div>
-                <label for="username">Username or Email</label>
-                <input id="username" name="username" required>
+                <label for="email">Email</label>
+                <input id="email" name="email" type="email" autocomplete="email" required>
             </div>
             <div>
                 <label for="password">Password</label>
-                <input id="password" type="password" name="password" required>
+                <input id="password" type="password" name="password" autocomplete="current-password" required>
             </div>
             <button type="submit" class="btn btn-primary">Login</button>
         </form>

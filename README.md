@@ -11,8 +11,12 @@ The web app now supports:
 - Public landing page at `/`
 - User login at `/login`
 - Authenticated therapy dashboard at `/dashboard`
+- Dedicated profile management page at `/profile`
+- Dedicated training plan page at `/training-plan`
 - Admin dashboard at `/admin`
 - Admin user management at `/admin/users`
+- Session start/stop controls that issue hardware commands
+- Account detail update, password reset, and account verification from the profile page
 
 Admin capabilities include:
 - Create users
@@ -35,7 +39,6 @@ Create a `.env` file in project root (or copy `.env.example`) and set:
 
 ```env
 SECRET_KEY=replace-with-a-strong-secret
-DATABASE_URL=sqlite:///rehab_robot.db
 ADMIN_USERNAME=margaret_admin
 ADMIN_EMAIL=you@example.com
 ADMIN_PASSWORD=replace-with-a-strong-password
@@ -58,7 +61,7 @@ Update these in `config.py`:
 
 SQLite file location:
 - Flask/SQLAlchemy relative SQLite URIs are created under `instance/`
-- With `sqlite:///rehab_robot.db`, your DB file will be `instance/rehab_robot.db`
+- This project uses `sqlite:///rehab_robot.db`, so your DB file will be `instance/rehab_robot.db`
 
 ## Install
 
@@ -74,12 +77,20 @@ python run.py
 
 Then open:
 - `http://127.0.0.1:5000/` for landing/login
+- `http://127.0.0.1:5000/dashboard` for telemetry/session view
+- `http://127.0.0.1:5000/profile` for account/profile management
 
 ## API Endpoints (Login Required)
 
 - `GET /api/data`
 - `GET /api/patient`
 - `GET /api/history?n=10`
+- `POST /api/session/start`
+- `POST /api/session/stop`
+- `GET /api/training-plan`
+- `POST /api/profile/account`
+- `POST /api/profile/password`
+- `POST /api/profile/verify`
 
 Legacy aliases still available:
 - `/data`
@@ -92,3 +103,12 @@ Legacy aliases still available:
 - Fixed invalid `ml/model_interface.py` implementation (ML mode was broken).
 - Added query validation for `/history` to prevent server errors on bad input.
 - Made `pyserial` optional in simulation mode.
+- Added per-user session summaries/history and per-user log folders.
+
+## Per-User Logs
+
+Session and ML CSVs are now written into user-specific folders:
+
+- `logs/user_<USER_ID>/PAT_U<USER_ID>_sessions.csv`
+- `logs/user_<USER_ID>/PAT_U<USER_ID>_ml_training.csv`
+- `logs/user_<USER_ID>/events.log`

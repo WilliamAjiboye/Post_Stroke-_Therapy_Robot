@@ -45,6 +45,22 @@ body {
     font-weight: 600;
 }
 
+.top-nav .inline-form {
+    display: inline;
+    margin-left: 1rem;
+}
+
+.top-nav .link-btn {
+    border: none;
+    background: transparent;
+    color: var(--accent-dark);
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 1rem;
+    padding: 0;
+    cursor: pointer;
+}
+
 .card {
     background: var(--card);
     border: 1px solid var(--border);

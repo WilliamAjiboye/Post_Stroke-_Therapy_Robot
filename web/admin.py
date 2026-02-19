@@ -40,7 +40,7 @@ def admin_users():
 @login_required
 @admin_required
 def create_user():
-    username = request.form.get("username", "").strip()
+    username = request.form.get("username", "").strip().lower()
     email = request.form.get("email", "").strip().lower()
     password = request.form.get("password", "")
     role = request.form.get("role", "user").strip().lower()
@@ -60,7 +60,13 @@ def create_user():
         flash("A user with that username or email already exists.", "error")
         return redirect(url_for("admin.admin_users"))
 
-    user = User(username=username, email=email, role=role, is_active_account=True)
+    user = User(
+        username=username,
+        email=email,
+        role=role,
+        is_active_account=True,
+        is_verified=False,
+    )
     user.set_password(password)
     db.session.add(user)
     try:

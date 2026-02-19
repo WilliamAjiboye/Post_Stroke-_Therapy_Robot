@@ -15,6 +15,7 @@
 # =============================================================================
 
 import threading
+from datetime import datetime
 
 _lock = threading.Lock()
 
@@ -28,6 +29,11 @@ _state = {
     "session_count": 0,
     "last_session":  None,      # dict of last session summary
     "alert":         None,      # string or None — shown as banner on dashboard
+    "session_active": False,
+    "session_owner":  None,
+    "session_owner_id": None,
+    "session_started_at": None,
+    "session_note":   None,
 }
 
 
@@ -47,3 +53,32 @@ def read_state() -> dict:
     """
     with _lock:
         return _state.copy()
+
+
+def set_session_state(
+    active: bool,
+    owner: str | None,
+    owner_id: int | None = None,
+    note: str | None = None,
+):
+    """Atomically updates the session control keys."""
+    with _lock:
+        _state["session_active"] = bool(active)
+        _state["session_owner"] = owner if active else None
+        _state["session_owner_id"] = owner_id if active else None
+        _state["session_note"] = note
+        _state["session_started_at"] = (
+            datetime.utcnow().isoformat(timespec="seconds") + "Z" if active else None
+        )
+
+
+def get_session_state() -> dict:
+    """Returns only session control fields."""
+    with _lock:
+        return {
+            "session_active": _state["session_active"],
+            "session_owner": _state["session_owner"],
+            "session_owner_id": _state["session_owner_id"],
+            "session_started_at": _state["session_started_at"],
+            "session_note": _state["session_note"],
+        }
