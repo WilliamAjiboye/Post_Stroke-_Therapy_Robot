@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Rehab Robot</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}">
+</head>
+<body>
+<div class="container" style="max-width: 520px; margin-top: 4rem;">
+    <div class="card">
+        <h2 style="margin-top:0;">Account Login</h2>
+        <p class="small">Use your username or email and password.</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash {{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <form method="post" class="form-grid">
+            <div>
+                <label for="username">Username or Email</label>
+                <input id="username" name="username" required>
+            </div>
+            <div>
+                <label for="password">Password</label>
+                <input id="password" type="password" name="password" required>
+            </div>
+            <button type="submit" class="btn btn-primary">Login</button>
+        </form>
+        <p class="small" style="margin-top:0.8rem;">
+            <a href="{{ url_for('landing') }}">Back to landing page</a>
+        </p>
+    </div>
+</div>
+</body>
+</html>

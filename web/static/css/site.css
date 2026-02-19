@@ -1,0 +1,256 @@
+:root {
+    --bg: #f4f5f7;
+    --card: #ffffff;
+    --text: #1f2937;
+    --muted: #6b7280;
+    --accent: #0f766e;
+    --accent-dark: #115e59;
+    --danger: #b91c1c;
+    --warning: #92400e;
+    --ok: #166534;
+    --border: #e5e7eb;
+    --shadow: 0 10px 25px rgba(17, 24, 39, 0.08);
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    color: var(--text);
+    background: linear-gradient(180deg, #f9fafb 0%, #eef2f7 100%);
+}
+
+.container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 1.5rem;
+}
+
+.top-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.25rem;
+}
+
+.top-nav a {
+    color: var(--accent-dark);
+    text-decoration: none;
+    margin-left: 1rem;
+    font-weight: 600;
+}
+
+.card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    padding: 1.25rem;
+}
+
+.hero {
+    padding: 2rem;
+}
+
+.hero h1 {
+    margin-top: 0;
+    font-size: 2rem;
+}
+
+.hero p {
+    color: var(--muted);
+    max-width: 750px;
+    line-height: 1.6;
+}
+
+.btn {
+    display: inline-block;
+    border: none;
+    border-radius: 10px;
+    padding: 0.65rem 1rem;
+    text-decoration: none;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.btn-primary {
+    background: var(--accent);
+    color: #ffffff;
+}
+
+.btn-primary:hover {
+    background: var(--accent-dark);
+}
+
+.btn-secondary {
+    border: 1px solid var(--border);
+    color: var(--text);
+    background: #ffffff;
+}
+
+.btn-danger {
+    border: 1px solid #fecaca;
+    background: #fff1f2;
+    color: var(--danger);
+}
+
+.form-grid {
+    display: grid;
+    gap: 0.8rem;
+}
+
+label {
+    font-size: 0.92rem;
+    font-weight: 600;
+}
+
+input,
+select {
+    width: 100%;
+    padding: 0.6rem 0.7rem;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 0.95rem;
+    background: #ffffff;
+}
+
+.flash {
+    padding: 0.7rem 0.85rem;
+    border-radius: 10px;
+    margin-bottom: 0.8rem;
+    font-size: 0.93rem;
+}
+
+.flash.error {
+    border: 1px solid #fecaca;
+    background: #fef2f2;
+    color: var(--danger);
+}
+
+.flash.success {
+    border: 1px solid #bbf7d0;
+    background: #f0fdf4;
+    color: var(--ok);
+}
+
+.grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.stat-label {
+    color: var(--muted);
+    font-size: 0.86rem;
+}
+
+.stat-value {
+    margin-top: 0.45rem;
+    font-size: 1.8rem;
+    font-weight: 700;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th,
+td {
+    padding: 0.7rem 0.5rem;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: top;
+    font-size: 0.92rem;
+}
+
+th {
+    color: var(--muted);
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.row-actions {
+    display: grid;
+    gap: 0.4rem;
+    min-width: 220px;
+}
+
+.small {
+    font-size: 0.83rem;
+    color: var(--muted);
+}
+
+.section {
+    margin-top: 1rem;
+}
+
+.badge {
+    display: inline-block;
+    border-radius: 999px;
+    padding: 0.2rem 0.55rem;
+    font-size: 0.73rem;
+    font-weight: 700;
+}
+
+.badge.admin {
+    background: #ecfeff;
+    border: 1px solid #a5f3fc;
+    color: #155e75;
+}
+
+.badge.user {
+    background: #f3f4f6;
+    border: 1px solid #d1d5db;
+    color: #374151;
+}
+
+.badge.active {
+    background: #ecfdf3;
+    border: 1px solid #86efac;
+    color: #166534;
+}
+
+.badge.disabled {
+    background: #fef2f2;
+    border: 1px solid #fca5a5;
+    color: #991b1b;
+}
+
+@media (max-width: 900px) {
+    .grid-3 {
+        grid-template-columns: 1fr;
+    }
+
+    table,
+    thead,
+    tbody,
+    th,
+    td,
+    tr {
+        display: block;
+    }
+
+    tr {
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        margin-bottom: 0.8rem;
+        padding: 0.4rem;
+        background: #ffffff;
+    }
+
+    th {
+        display: none;
+    }
+
+    td {
+        border-bottom: none;
+        padding: 0.35rem 0.3rem;
+    }
+}

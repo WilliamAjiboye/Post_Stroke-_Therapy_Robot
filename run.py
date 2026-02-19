@@ -26,8 +26,8 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, BASE_DIR)
 
 from config import SIMULATION_MODE, SERIAL_PORT, BAUD_RATE
-from web.app import app, set_patient
-from web.bluetooth_reader import start_bluetooth, _run_simulation, _run_real
+from web.app import app, init_database, seed_admin_account, set_patient
+from web.bluetooth_reader import start_bluetooth
 from modules.patient_profile import PatientProfile
 
 
@@ -42,6 +42,10 @@ def main():
     # Create the patient (later this can be selected via UI)
     patient = PatientProfile("PAT_001")
 
+    # Initialize database and ensure admin account exists.
+    init_database()
+    seed_admin_account()
+
     # Give Flask access to the patient for /patient and /history routes
     set_patient(patient)
 
@@ -49,7 +53,7 @@ def main():
     # daemon=True means this thread dies automatically when Flask stops
     bt_thread = threading.Thread(
         target=start_bluetooth,
-        args=(SERIAL_PORT, BAUD_RATE),
+        args=(SERIAL_PORT, BAUD_RATE, patient),
         daemon=True,
         name="BluetoothReader"
     )
@@ -60,7 +64,7 @@ def main():
     time.sleep(0.5)
 
     # --- Start Flask ---
-    print("[2/2] Dashboard → http://127.0.0.1:5000")
+    print("[2/2] Web App → http://127.0.0.1:5000")
     print("      Press Ctrl+C to stop.\n")
     try:
         # debug=False is required when using threads

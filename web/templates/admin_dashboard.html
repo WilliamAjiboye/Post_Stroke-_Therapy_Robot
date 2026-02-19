@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Rehab Robot</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}">
+</head>
+<body>
+<div class="container">
+    <div class="top-nav">
+        <strong>Admin Dashboard</strong>
+        <div>
+            <a href="{{ url_for('dashboard') }}">Therapy Dashboard</a>
+            <a href="{{ url_for('admin.admin_users') }}">Manage Users</a>
+            <a href="{{ url_for('auth.logout') }}">Logout</a>
+        </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="flash {{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="grid-3">
+        <section class="card">
+            <div class="stat-label">Total Users</div>
+            <div class="stat-value">{{ total_users }}</div>
+        </section>
+        <section class="card">
+            <div class="stat-label">Active Accounts</div>
+            <div class="stat-value">{{ active_users }}</div>
+        </section>
+        <section class="card">
+            <div class="stat-label">Admin Accounts</div>
+            <div class="stat-value">{{ admins }}</div>
+        </section>
+    </div>
+
+    <section class="card section">
+        <h3 style="margin-top:0;">Quick Actions</h3>
+        <p class="small">Manage user lifecycle, passwords, and role assignments.</p>
+        <a class="btn btn-primary" href="{{ url_for('admin.admin_users') }}">Open User Management</a>
+    </section>
+</div>
+</body>
+</html>

@@ -69,6 +69,11 @@ URL for your static files automatically.
             </span>
 
         <span class="uptime-label">Uptime: <span id="uptime">0s</span></span>
+        <a href="{{ url_for('landing') }}" class="mode-badge sim" style="text-decoration:none;">Home</a>
+        {% if current_user.is_admin %}
+            <a href="{{ url_for('admin.admin_home') }}" class="mode-badge real" style="text-decoration:none;">Admin</a>
+        {% endif %}
+        <a href="{{ url_for('auth.logout') }}" class="mode-badge sim" style="text-decoration:none;">Logout</a>
     </div>
 </header>
 

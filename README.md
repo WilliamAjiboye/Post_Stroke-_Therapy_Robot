@@ -1,176 +1,94 @@
-# Rehab Robot — Project Guide
+# Rehab Robot Platform
 
-## What This Project Does
+This project connects:
+- ESP32 EMG/HR/angle telemetry ingestion
+- Adaptive therapy recommendations
+- A Flask web platform with multi-user login and admin account management
 
-A rehabilitation robot system for elbow movement therapy.
+## Web Module (Now Multi-User)
 
-The ESP32 microcontroller reads EMG (muscle activity) and ECG (heart rate) sensors, controls a servo motor, and streams data over Bluetooth. A Python Flask server receives that data, displays it on a live web dashboard, and adapts the exercise program per patient.
+The web app now supports:
+- Public landing page at `/`
+- User login at `/login`
+- Authenticated therapy dashboard at `/dashboard`
+- Admin dashboard at `/admin`
+- Admin user management at `/admin/users`
 
----
+Admin capabilities include:
+- Create users
+- Enable/disable accounts
+- Promote/demote roles (`user` / `admin`)
+- Reset passwords
 
-## Architecture — How The Pieces Connect
+## Database
 
-```
-┌─────────────────────────────────────────────────────────┐
-│  ESP32 Hardware                                         │
-│  ┌──────────┐  ┌──────────┐  ┌──────────┐              │
-│  │ EMG Sensor│  │ECG Sensor│  │  Servo   │              │
-│  └────┬─────┘  └────┬─────┘  └────┬─────┘              │
-│       └─────────────┴─────────────┘                     │
-│                ESP32 .ino firmware                       │
-│          streams "EMG,HR,ANGLE\n" via HC-05             │
-└────────────────────────┬────────────────────────────────┘
-                         │ Bluetooth Serial
-┌────────────────────────▼────────────────────────────────┐
-│  Python Backend                                          │
-│                                                          │
-│  run.py  (entry point)                                   │
-│    │                                                      │
-│    ├── Thread: web/bluetooth_reader.py                   │
-│    │     reads serial → _process_reading()               │
-│    │       → web/state.py (thread-safe dict)             │
-│    │       → modules/patient_profile.py (session data)   │
-│    │       → modules/training_adaptation.py (rec.)       │
-│    │         → ml/model_interface.py (if ML enabled)     │
-│    │       → utils/data_logger.py (CSV + event log)      │
-│    │                                                      │
-│    └── Thread: Flask web/app.py                          │
-│          GET /         → dashboard.html                  │
-│          GET /data     → JSON snapshot (polled 1/sec)    │
-│          GET /patient  → patient summary JSON            │
-│          GET /history  → session history JSON            │
-└────────────────────────┬────────────────────────────────┘
-                         │ HTTP (browser polls /data)
-┌────────────────────────▼────────────────────────────────┐
-│  Browser Dashboard                                        │
-│  Live charts, sensor values, status, recommendations    │
-└─────────────────────────────────────────────────────────┘
+Authentication users are stored with SQLAlchemy.
+Default setup in this project now uses SQLite (file-based DB).
+
+Credentials are loaded from a project `.env` file.
+Operational robot/app settings are defined in `config.py`.
+On startup, tables are created automatically and a default admin is seeded from `.env` values.
+
+## Required `.env` Credentials
+
+Create a `.env` file in project root (or copy `.env.example`) and set:
+
+```env
+SECRET_KEY=replace-with-a-strong-secret
+DATABASE_URL=sqlite:///rehab_robot.db
+ADMIN_USERNAME=margaret_admin
+ADMIN_EMAIL=you@example.com
+ADMIN_PASSWORD=replace-with-a-strong-password
 ```
 
----
+## Runtime Settings In `config.py`
 
-## File-By-File Explanation
+Update these in `config.py`:
+- `SIMULATION_MODE`
+- `SERIAL_PORT`
+- `BAUD_RATE`
+- `EMG_ACTIVE_THRESHOLD`
+- `HR_DISCOMFORT_LIMIT`
+- `READINGS_PER_SESSION`
+- `ABSOLUTE_MAX_ANGLE`
+- `ABSOLUTE_MIN_SPEED`
+- `ABSOLUTE_MAX_SPEED`
+- `ML_MODEL_ENABLED`
+- `ML_MODEL_PATH`
 
-| File | What it does |
-|---|---|
-| `config.py` | **Single source of truth.** All thresholds, mode switch, paths. Change ONE thing here to switch modes |
-| `run.py` | Entry point. Starts two threads: sensor reader + Flask |
-| `web/state.py` | Thread-safe shared dictionary. Bluetooth thread writes, Flask thread reads |
-| `web/bluetooth_reader.py` | Reads sensor data (real or simulated), runs processing pipeline |
-| `web/app.py` | Flask routes. Serves dashboard + JSON API |
-| `web/templates/dashboard.html` | Dashboard with live charts, alerts, session history |
-| `modules/patient_profile.py` | Stores session history, computes intensity, prepares ML features |
-| `modules/training_adaptation.py` | Rule-based → ML recommendation engine |
-| `utils/data_logger.py` | Writes session CSVs + ML training data + event log |
-| `ml/model_interface.py` | **Your ML plug-in point.** Fill this in when model is trained |
-| `rehab_robot_esp32.ino` | ESP32 firmware with bidirectional comms + watchdog |
+SQLite file location:
+- Flask/SQLAlchemy relative SQLite URIs are created under `instance/`
+- With `sqlite:///rehab_robot.db`, your DB file will be `instance/rehab_robot.db`
 
----
+## Install
 
-## How To Run
-
-### Simulation Mode (no hardware needed)
 ```bash
-# 1. In config.py:
-SIMULATION_MODE = True
-
-# 2. Install dependencies
-pip install flask pyserial
-
-# 3. Run
-python run.py
-
-# 4. Open browser
-# http://localhost:5000
+pip install -r requirements.txt
 ```
 
-### Real Hardware Mode
+## Run
+
 ```bash
-# 1. Flash rehab_robot_esp32.ino to your ESP32
-
-# 2. In config.py:
-SIMULATION_MODE = False
-SERIAL_PORT = "/dev/cu.HC-05-DevB"   # your actual port
-
-# 3. Run
 python run.py
 ```
 
----
+Then open:
+- `http://127.0.0.1:5000/` for landing/login
 
-## Switching Modes
+## API Endpoints (Login Required)
 
-Open `config.py` and change ONE line:
-```python
-SIMULATION_MODE = True   # ← simulation
-SIMULATION_MODE = False  # ← real hardware
-```
+- `GET /api/data`
+- `GET /api/patient`
+- `GET /api/history?n=10`
 
-That's it. Every other file reads from config.
+Legacy aliases still available:
+- `/data`
+- `/patient`
+- `/history`
 
----
+## Core Corrections Made
 
-## ML Integration (when you're ready)
-
-The system is already wired for ML. Here's what to do:
-
-### Step 1 — Collect training data
-Run the system in either mode with `ML_MODEL_ENABLED = False`.
-Every session automatically writes a row to:
-```
-logs/PAT_001_ml_training.csv
-```
-
-### Step 2 — Train your model
-```python
-import pandas as pd
-from sklearn.ensemble import RandomForestRegressor
-import joblib
-
-df = pd.read_csv("logs/PAT_001_ml_training.csv")
-
-features = ["latest_avg_hr", "latest_max_hr", "latest_emg_avg",
-            "latest_max_angle", "window_avg_hr", "window_avg_emg",
-            "window_max_angle", "hr_trend", "angle_trend", "total_sessions"]
-
-X = df[features]
-y = df[["label_max_angle", "label_speed"]]
-
-model = RandomForestRegressor()
-model.fit(X, y)
-
-joblib.dump(model, "ml/saved_model/rehab_model.pkl")
-```
-
-### Step 3 — Plug in
-In `ml/model_interface.py`, fill in the `predict()` method.
-Then in `config.py`:
-```python
-ML_MODEL_ENABLED = True
-```
-
-The system switches from rule-based to ML automatically.
-
----
-
-## Logs
-
-| File | Contents |
-|---|---|
-| `logs/PAT_001_sessions.csv` | Human-readable session history |
-| `logs/PAT_001_ml_training.csv` | Feature + label pairs for ML training |
-| `logs/events.log` | System events, errors, alerts with timestamps |
-
----
-
-## ESP32 Commands (bidirectional)
-
-Python can send commands to the ESP32 over Bluetooth:
-
-| Command | Effect |
-|---|---|
-| `HALT\n` | Freeze servo immediately |
-| `RESUME\n` | Resume normal operation |
-| `SET_MAX:90\n` | Set maximum servo angle to 90° |
-
-This lets the dashboard push per-patient angle limits down to the hardware.
+- Fixed shared patient reference mismatch between web and sensor thread.
+- Fixed invalid `ml/model_interface.py` implementation (ML mode was broken).
+- Added query validation for `/history` to prevent server errors on bad input.
+- Made `pyserial` optional in simulation mode.

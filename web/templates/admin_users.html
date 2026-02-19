@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Management - Rehab Robot</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}">
+</head>
+<body>
+<div class="container">
+    <div class="top-nav">
+        <strong>User Management</strong>
+        <div>
+            <a href="{{ url_for('admin.admin_home') }}">Admin Home</a>
+            <a href="{{ url_for('dashboard') }}">Therapy Dashboard</a>
+            <a href="{{ url_for('auth.logout') }}">Logout</a>
+        </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="flash {{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <section class="card">
+        <h3 style="margin-top:0;">Create User</h3>
+        <form method="post" action="{{ url_for('admin.create_user') }}" class="form-grid">
+            <div>
+                <label for="new-username">Username</label>
+                <input id="new-username" name="username" required>
+            </div>
+            <div>
+                <label for="new-email">Email</label>
+                <input id="new-email" type="email" name="email" required>
+            </div>
+            <div>
+                <label for="new-password">Temporary Password</label>
+                <input id="new-password" type="password" name="password" minlength="8" required>
+            </div>
+            <div>
+                <label for="new-role">Role</label>
+                <select id="new-role" name="role">
+                    <option value="user">User</option>
+                    <option value="admin">Admin</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary">Create Account</button>
+        </form>
+    </section>
+
+    <section class="card section">
+        <h3 style="margin-top:0;">Existing Users</h3>
+        <table>
+            <thead>
+            <tr>
+                <th>User</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Created</th>
+                <th>Actions</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for user in users %}
+                <tr>
+                    <td>
+                        <strong>{{ user.username }}</strong><br>
+                        <span class="small">{{ user.email }}</span>
+                    </td>
+                    <td>
+                        <span class="badge {{ user.role }}">{{ user.role }}</span>
+                    </td>
+                    <td>
+                        {% if user.is_active_account %}
+                            <span class="badge active">active</span>
+                        {% else %}
+                            <span class="badge disabled">disabled</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ user.created_at.strftime("%Y-%m-%d %H:%M") if user.created_at else "-" }}</td>
+                    <td>
+                        <div class="row-actions">
+                            <form method="post" action="{{ url_for('admin.toggle_user_active', user_id=user.id) }}">
+                                {% if user.is_active_account %}
+                                    <input type="hidden" name="activate" value="0">
+                                    <button type="submit" class="btn btn-danger">Disable</button>
+                                {% else %}
+                                    <input type="hidden" name="activate" value="1">
+                                    <button type="submit" class="btn btn-secondary">Enable</button>
+                                {% endif %}
+                            </form>
+
+                            <form method="post" action="{{ url_for('admin.set_user_role', user_id=user.id) }}">
+                                <select name="role">
+                                    <option value="user" {% if user.role == "user" %}selected{% endif %}>user</option>
+                                    <option value="admin" {% if user.role == "admin" %}selected{% endif %}>admin</option>
+                                </select>
+                                <button type="submit" class="btn btn-secondary" style="margin-top:0.4rem;">Update Role</button>
+                            </form>
+
+                            <form method="post" action="{{ url_for('admin.reset_user_password', user_id=user.id) }}">
+                                <input type="password" name="new_password" minlength="8" placeholder="New password" required>
+                                <button type="submit" class="btn btn-secondary" style="margin-top:0.4rem;">Reset Password</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </section>
+</div>
+</body>
+</html>

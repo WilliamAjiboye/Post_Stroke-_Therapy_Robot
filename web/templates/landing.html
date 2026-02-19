@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rehab Robot Platform</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}">
+</head>
+<body>
+<div class="container">
+    <div class="top-nav">
+        <strong>Rehab Robot Platform</strong>
+        <div>
+            <a href="{{ url_for('auth.login') }}">Login</a>
+        </div>
+    </div>
+
+    <section class="card hero">
+        <h1>Post-Stroke Therapy Intelligence and Monitoring</h1>
+        <p>
+            This platform connects patient sensor sessions, adaptive therapy recommendations, and
+            clinician oversight into one workspace. Login to access live telemetry and session insights.
+        </p>
+        <p>
+            For administrators, user account management and role control are available from the admin dashboard.
+        </p>
+        <a class="btn btn-primary" href="{{ url_for('auth.login') }}">Login To Continue</a>
+    </section>
+</div>
+</body>
+</html>

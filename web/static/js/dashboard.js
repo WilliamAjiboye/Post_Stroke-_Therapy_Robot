@@ -3,12 +3,12 @@
 //
 // WHAT THIS FILE DOES:
 //   1. Creates two live Chart.js line charts (HR and EMG)
-//   2. Polls /data endpoint every second and updates the whole dashboard
+//   2. Polls /api/data endpoint every second and updates the whole dashboard
 //   3. Updates progress bars, session stats, alert banner, uptime counter
 //
 // HOW POLLING WORKS:
 //   - The browser calls fetchData() every 1000ms (1 second) via setInterval()
-//   - fetchData() hits our Flask /data route which returns a JSON snapshot
+//   - fetchData() hits our Flask /api/data route which returns a JSON snapshot
 //   - We then update every element on the page with the new values
 //   - This gives you a "live" dashboard without WebSockets
 //
@@ -28,7 +28,7 @@
 // =============================================================================
 
 const MAX_CHART_POINTS = 60;    // 60 seconds of history on each chart
-const POLL_INTERVAL_MS = 1000;  // Poll /data every 1 second
+const POLL_INTERVAL_MS = 1000;  // Poll /api/data every 1 second
 
 // Sensor max values for progress bar width calculation
 // e.g. if HR = 90 and HR_MAX = 180, bar width = 90/180 = 50%
@@ -161,7 +161,7 @@ function setText(id, value) {
  * fetchData()
  *
  * Called every POLL_INTERVAL_MS milliseconds.
- * Fetches /data from Flask, then updates every element on the page.
+ * Fetches /api/data from Flask, then updates every element on the page.
  *
  * WHY async/await?
  *   fetch() is asynchronous — it doesn't block the browser while waiting
@@ -170,8 +170,8 @@ function setText(id, value) {
  */
 async function fetchData() {
     try {
-        // Hit our Flask /data route — returns JSON snapshot of web/state.py
-        const response = await fetch('/data');
+        // Hit our Flask /api/data route — returns JSON snapshot of web/state.py
+        const response = await fetch('/api/data');
 
         if (!response.ok) {
             throw new Error(`HTTP ${response.status}`);

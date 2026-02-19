@@ -21,7 +21,12 @@
 
 import time
 import random
-import serial
+from typing import Optional
+
+try:
+    import serial
+except ImportError:  # Allows simulation mode without pyserial installed
+    serial = None
 
 from config import (
     SIMULATION_MODE, SERIAL_PORT, BAUD_RATE,
@@ -146,6 +151,11 @@ def _close_session(patient: PatientProfile, hr_values: list,
 
 def _run_real(port: str, baud: int, patient: PatientProfile):
     """Reads live data from ESP32 over Bluetooth serial."""
+    if serial is None:
+        update_state({"status": "Serial Error: pyserial is not installed"})
+        log_event("pyserial not installed; cannot run hardware mode", level="error")
+        return
+
     try:
         ser = serial.Serial(port, baud, timeout=1)
         time.sleep(2)   # Wait for HC-05 to stabilize
@@ -219,12 +229,16 @@ def _run_simulation(patient: PatientProfile):
 # Entry Point (called from run.py in a thread)
 # =============================================================================
 
-def start_bluetooth(port: str = SERIAL_PORT, baud: int = BAUD_RATE):
+def start_bluetooth(
+    port: str = SERIAL_PORT,
+    baud: int = BAUD_RATE,
+    patient: Optional[PatientProfile] = None,
+):
     """
     Called by run.py. Automatically picks real or simulation mode
     based on SIMULATION_MODE in config.py.
     """
-    patient = PatientProfile("PAT_001")   # TODO: make patient selectable in UI
+    patient = patient or PatientProfile("PAT_001")
 
     if SIMULATION_MODE:
         _run_simulation(patient)

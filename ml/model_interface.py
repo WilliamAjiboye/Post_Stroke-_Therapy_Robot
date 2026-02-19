@@ -1,123 +1,71 @@
-# =============================================================================
-# modules/patient_profile.py — Patient Data Model
-# =============================================================================
-# WHY THIS EXISTS:
-#   Keeps all per-patient data in one place.
-#   Decides exercise intensity based on recent history (not just last session).
-#   Also prepares the "feature vector" your ML model will eventually use.
-#
-# KEY FIX FROM CODE REVIEW:
-#   Old code only looked at sessions[-1] (the most recent session).
-#   One rough session would tank the recommendation.
-#   Now we average the last SESSION_HISTORY_WINDOW sessions for stability.
-# =============================================================================
+import os
+from typing import Dict, List
 
-from config import SESSION_HISTORY_WINDOW
+from config import (
+    ABSOLUTE_MAX_ANGLE,
+    ABSOLUTE_MAX_SPEED,
+    ABSOLUTE_MIN_SPEED,
+    ML_MODEL_PATH,
+)
+
+FEATURE_ORDER: List[str] = [
+    "latest_avg_hr",
+    "latest_max_hr",
+    "latest_emg_avg",
+    "latest_max_angle",
+    "window_avg_hr",
+    "window_avg_emg",
+    "window_max_angle",
+    "hr_trend",
+    "angle_trend",
+    "total_sessions",
+]
 
 
-class PatientProfile:
-    def __init__(self, patient_id: str):
-        self.patient_id  = patient_id
-        self.sessions    = []           # full history, never trimmed
-        self.session_count = 0
+class RehabModel:
+    def __init__(self, model_path: str = ML_MODEL_PATH):
+        self.model_path = model_path
+        self.model = None
+        self.is_loaded = False
 
-    # -------------------------------------------------------------------------
-    # Session Management
-    # -------------------------------------------------------------------------
+    def load(self) -> None:
+        if self.is_loaded:
+            return
 
-    def add_session(self, session_data: dict):
-        """
-        Add a completed session summary.
-        session_data keys: avg_hr, max_hr, emg_avg, max_angle
-        """
-        self.sessions.append(session_data)
-        self.session_count += 1
+        if not os.path.exists(self.model_path):
+            raise FileNotFoundError(
+                f"ML model not found at '{self.model_path}'. Train and save a model first."
+            )
 
-    def get_recent_sessions(self, n: int = None) -> list:
-        """Return the last N sessions. Defaults to SESSION_HISTORY_WINDOW."""
-        n = n or SESSION_HISTORY_WINDOW
-        return self.sessions[-n:] if self.sessions else []
+        try:
+            import joblib
+        except ImportError as exc:
+            raise RuntimeError("joblib is required for ML mode but is not installed.") from exc
 
-    # -------------------------------------------------------------------------
-    # Rule-Based Intensity (used when ML is disabled)
-    # -------------------------------------------------------------------------
+        self.model = joblib.load(self.model_path)
+        self.is_loaded = True
 
-    def recommended_intensity(self) -> str:
-        """
-        Returns: "VERY_LOW", "LOW", or "MEDIUM"
+    def predict(self, features: Dict[str, float]) -> Dict[str, float]:
+        if not self.is_loaded:
+            self.load()
+        if self.model is None:
+            raise RuntimeError("Model is not loaded.")
 
-        Uses average of last SESSION_HISTORY_WINDOW sessions for stability.
-        New patients default to VERY_LOW (safest starting point).
-        """
-        recent = self.get_recent_sessions()
+        vector = [[features.get(name, 0.0) for name in FEATURE_ORDER]]
+        prediction = self.model.predict(vector)
+        values = prediction[0] if hasattr(prediction[0], "__len__") else prediction
+        if len(values) < 2:
+            raise ValueError("Model prediction must return [max_angle, speed].")
+        max_angle = int(round(float(values[0])))
+        speed = float(values[1])
 
-        if not recent:
-            return "VERY_LOW"   # brand new patient — start conservative
+        max_angle = min(max(max_angle, 0), ABSOLUTE_MAX_ANGLE)
+        speed = max(ABSOLUTE_MIN_SPEED, min(speed, ABSOLUTE_MAX_SPEED))
+        return {"max_angle": max_angle, "speed": round(speed, 3)}
 
-        avg_hr = sum(s["avg_hr"] for s in recent) / len(recent)
 
-        # Note: using <= to correctly handle boundary values (e.g. exactly 90)
-        if avg_hr <= 90:
-            return "MEDIUM"
-        elif avg_hr <= 110:
-            return "LOW"
-        else:
-            return "VERY_LOW"
+_MODEL = RehabModel()
 
-    # -------------------------------------------------------------------------
-    # ML Feature Extraction (you'll flesh this out when training your model)
-    # -------------------------------------------------------------------------
 
-    def get_ml_features(self) -> dict:
-        """
-        Builds a feature dictionary from session history.
-        This is what you'll feed into your trained ML model.
-
-        When you train your model, the input vector should match
-        whatever you extract here — keep them in sync.
-
-        Returns None if there isn't enough history yet.
-        """
-        recent = self.get_recent_sessions()
-        if not recent:
-            return None
-
-        # Trend: is heart rate going up or down across sessions?
-        hr_trend = 0.0
-        if len(recent) >= 2:
-            hr_trend = recent[-1]["avg_hr"] - recent[0]["avg_hr"]
-
-        # Angle progress: how much range of motion has improved
-        angle_trend = 0.0
-        if len(recent) >= 2:
-            angle_trend = recent[-1]["max_angle"] - recent[0]["max_angle"]
-
-        features = {
-            # Latest session values
-            "latest_avg_hr":    recent[-1]["avg_hr"],
-            "latest_max_hr":    recent[-1]["max_hr"],
-            "latest_emg_avg":   recent[-1]["emg_avg"],
-            "latest_max_angle": recent[-1]["max_angle"],
-
-            # Averages over history window
-            "window_avg_hr":    sum(s["avg_hr"]    for s in recent) / len(recent),
-            "window_avg_emg":   sum(s["emg_avg"]   for s in recent) / len(recent),
-            "window_max_angle": sum(s["max_angle"] for s in recent) / len(recent),
-
-            # Trends (positive = improving)
-            "hr_trend":         hr_trend,       # negative = HR dropping = good
-            "angle_trend":      angle_trend,    # positive = more range = good
-
-            # Session count — proxy for patient experience/conditioning
-            "total_sessions":   self.session_count,
-        }
-        return features
-
-    def summary(self) -> dict:
-        """Lightweight summary for the dashboard API."""
-        return {
-            "patient_id":    self.patient_id,
-            "total_sessions": self.session_count,
-            "intensity":      self.recommended_intensity(),
-            "last_session":   self.sessions[-1] if self.sessions else None,
-        }
+def get_model() -> RehabModel:
+    return _MODEL

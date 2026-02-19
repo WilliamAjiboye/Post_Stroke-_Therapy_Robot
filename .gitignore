@@ -25,3 +25,5 @@ vendor/
 config.local.json
 
 *.csv
+instance/
+*.db
